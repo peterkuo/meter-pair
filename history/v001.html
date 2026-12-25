@@ -1,0 +1,3850 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="MeterPair — zero-OCR, 100% local dual-period utility meter comparison card generator. Overlay your last reading strip and 0.1 red-digit mask for dispute-free LINE billing proof.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MeterPair · 抄錶雙影帳">
+  <meta property="og:description" content="No unreliable OCR. Overlay last period's meter strip + 0.1 red-digit mask, snap, and generate a zero-dispute dual-period billing card 100% offline.">
+  <meta property="og:image" content="https://peterkuo.github.io/meter-pair/icons/app-512.png">
+  <title>MeterPair</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --muted: #5d6760;
+  --accent: #2a5a68;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2ecef;
+  --danger: #b83f28;
+  --mask-red: #c84b31;
+  --line: #dfded4;
+  --chip: #eae8de;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 5svh, 64px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+@media (min-width: 920px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; background: var(--bg); color: var(--ink); }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(12px, env(safe-area-inset-right))
+           max(14px, env(safe-area-inset-bottom))
+           max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: background-color 180ms ease;
+}
+
+/* White-frame fill light mode for dim utility closets (solves iOS WebRTC torch restriction) */
+body.fill-light-on {
+  background: #ffffff;
+}
+body.fill-light-on .viewfinder-wrap {
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 8px #ffffff, 0 0 42px rgba(255, 255, 255, 1), 0 0 0 2px #d8d8d8 inset;
+}
+
+.workspace {
+  width: min(100%, 72rem);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.error-banner {
+  width: min(100%, 72rem);
+  background: #fbeae6;
+  border: 1px solid #e2b3a8;
+  color: #6b2012;
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.error-banner[hidden] { display: none; }
+.error-banner span { flex: 1; font-size: .92rem; }
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.brand-row strong { font-size: 1.15rem; letter-spacing: .01em; overflow-wrap: anywhere; }
+.ver-line { font-size: .8rem; color: var(--muted); white-space: nowrap; user-select: text; }
+.beta-tag { color: var(--accent); font-weight: 600; }
+.author-tag { opacity: .82; }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  min-height: var(--tap-min);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  touch-action: manipulation;
+}
+button, select, #offline { cursor: pointer; }
+button:active { filter: brightness(.92); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 9.5rem;
+  white-space: nowrap;
+  background: var(--surface);
+  border-color: var(--line);
+  padding: 6px 8px;
+  font-size: .92rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.btn-accent-soft {
+  background: var(--accent-soft);
+  color: #1c4450;
+  border-color: #c2d6dc;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.btn-soft {
+  background: var(--chip);
+  color: var(--ink);
+  padding: 8px 12px;
+  font-size: .92rem;
+}
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.btn-compact { padding: 6px 10px; font-size: .88rem; white-space: nowrap; }
+.btn-icon {
+  min-width: var(--tap-min);
+  padding: 0;
+  background: var(--chip);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.btn-link {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  padding: 6px;
+}
+.btn-chip {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: .84rem;
+  white-space: nowrap;
+}
+.btn-toggle.is-on {
+  background: var(--accent);
+  color: #fff;
+}
+.full-btn { width: 100%; }
+
+/* Dual-column responsive layout */
+.dual-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 920px) {
+  .dual-layout {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 18px;
+  }
+  .mobile-only { display: none !important; }
+}
+@media (max-width: 919px) {
+  .workspace.show-card #stageCapture { display: none; }
+  .workspace:not(.show-card) #stageCard { display: none; }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Room bar */
+.room-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#roomSelect {
+  flex: 1 1 9rem;
+  min-width: 0;
+  background: var(--bg);
+  border-color: var(--line);
+  padding: 6px 10px;
+  font-weight: 600;
+}
+.meta-pill {
+  font-size: .8rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Viewfinder */
+.viewfinder-wrap {
+  width: 100%;
+  border-radius: 14px;
+  background: #222825;
+  overflow: hidden;
+  transition: padding 160ms ease, background-color 160ms ease;
+}
+.viewfinder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #1d2320;
+  overflow: hidden;
+  border-radius: 10px;
+  user-select: none;
+}
+#cameraVideo, #stageCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#cameraVideo[hidden], #stageCanvas[hidden] { display: none; }
+#stageCanvas.is-draggable { cursor: grab; touch-action: none; }
+#stageCanvas.is-draggable:active { cursor: grabbing; }
+
+/* Previous-period strip overlay directly above align box */
+.prev-strip-overlay {
+  position: absolute;
+  left: 13%;
+  right: 13%;
+  top: 7%;
+  height: 22%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 254, 249, 0.9);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  background: #ebeae2;
+  pointer-events: none;
+  z-index: 3;
+}
+.prev-strip-overlay[hidden] { display: none; }
+.prev-strip-overlay img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.strip-label {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #fffef9;
+  background: rgba(29, 38, 31, 0.78);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Deterministic alignment guide box */
+.align-box {
+  position: absolute;
+  left: 13%;
+  right: 13%;
+  top: 35.5%;
+  height: 23%;
+  border: 2.5px solid rgba(255, 254, 249, 0.92);
+  border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(15, 22, 18, 0.34);
+  pointer-events: none;
+  z-index: 2;
+  display: flex;
+  overflow: hidden;
+}
+.digit-ticks {
+  flex: 1;
+  display: flex;
+}
+.digit-ticks span {
+  flex: 1;
+  border-right: 1px dashed rgba(255, 254, 249, 0.38);
+}
+.digit-ticks span:last-child { border-right: 0; }
+
+.red-mask {
+  position: relative;
+  border-left: 2px solid rgba(200, 75, 49, 0.92);
+  background: rgba(200, 75, 49, 0.24);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2px;
+}
+.red-mask[hidden] { display: none; }
+.red-mask span {
+  font-size: .68rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(200, 75, 49, 0.9);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-family: ui-monospace, monospace;
+}
+
+.feed-status {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  text-align: center;
+  font-size: .78rem;
+  color: #fffef9;
+  background: rgba(20, 27, 23, 0.72);
+  padding: 4px 10px;
+  border-radius: 999px;
+  z-index: 4;
+  pointer-events: none;
+}
+.feed-status:empty { display: none; }
+
+/* Sub-bars */
+.sub-bar, .overlay-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sub-bar[hidden] { display: none; }
+.demo-bar { justify-content: center; gap: 4px; }
+.demo-bar .btn-chip { padding: 4px 8px; font-size: .8rem; }
+.sub-hint { font-size: .8rem; color: var(--muted); flex: 1 1 8rem; }
+.opacity-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 4rem;
+  min-width: 60px;
+  max-width: 110px;
+}
+.opacity-wrap input[type="range"], #photoZoom {
+  width: 100%;
+  min-height: 28px;
+  accent-color: var(--accent);
+}
+#photoZoom { max-width: 130px; }
+
+/* Primary shutter bar */
+.shutter-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.shutter-main {
+  min-height: 52px;
+  font-size: 1.02rem;
+  border-radius: 999px;
+}
+.shutter-side {
+  min-height: 46px;
+  font-size: .84rem;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+.shutter-side.is-on {
+  background: #1f2922;
+  color: #fffef9;
+}
+
+/* Card & Form side */
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.field label {
+  font-size: .82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="date"],
+.field select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  width: 100%;
+  min-width: 0;
+}
+.inline-field { flex-direction: row; align-items: center; gap: 6px; margin-inline-start: auto; }
+.inline-field input[type="date"] { width: auto; font-variant-numeric: tabular-nums; }
+
+.entry-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 0.85fr;
+  gap: 8px;
+}
+#currentReading {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.prev-hint { color: var(--accent); font-weight: 600; font-family: ui-monospace, monospace; }
+#rateInput { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.warn-box {
+  background: #fdf0ec;
+  border: 1px solid #e7bfb5;
+  color: #7c2414;
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: .88rem;
+}
+.warn-box[hidden] { display: none; }
+.warn-box p { margin: 0 0 6px; }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] { min-height: 20px; width: 20px; accent-color: var(--accent); }
+
+.calc-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.calc-strip small { display: block; font-size: .78rem; color: var(--muted); }
+.calc-strip output {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.calc-total { text-align: end; }
+.calc-total output { color: var(--accent); font-size: 1.45rem; }
+
+.card-preview-box {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+#cardCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Dialogs */
+.app-dialog {
+  color: inherit;
+  width: min(94vw, 31rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px;
+}
+.app-dialog::backdrop { background: rgba(34, 42, 37, 0.42); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.tab-btn {
+  min-height: 40px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.tab-btn.is-active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.tab-pane[hidden] { display: none; }
+.item-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.item-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.item-card-title { font-weight: 700; overflow-wrap: anywhere; }
+.item-card-meta { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item-card-strip { width: 100%; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.item-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.room-form {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.room-form[hidden] { display: none; }
+.room-form h3 { margin: 0; font-size: 1rem; }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.form-actions { display: flex; gap: 8px; }
+.form-actions button { flex: 1; }
+.backup-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.muted-label { font-size: .86rem; color: var(--muted); margin: 0 0 10px; }
+
+/* Help dialog */
+.help-sections h3 { margin: 14px 0 4px; font-size: .98rem; color: var(--accent); }
+.help-sections h3:first-child { margin-top: 0; }
+.help-sections p { margin: 0 0 6px; font-size: .92rem; line-height: 1.55; white-space: pre-line; }
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--chip);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none; }
+#update { width: 100%; margin-top: 1rem; padding: 8px 12px; background: var(--chip); font-weight: 600; }
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .92rem; }
+
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 10px; min-height: 44px; font-weight: 600; color: var(--accent); cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 10px; font-size: .9rem; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .84rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  color: inherit; background: var(--chip); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-height: 44px;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; }
+#allVersions { width: 100%; margin-top: 6px; }
+#versions [hidden] { display: none; }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: .9rem; font-size: .88rem; color: var(--muted); }
+.footer-links { display: flex; flex-direction: column; gap: 6px; }
+footer a { color: var(--accent); padding-block: 4px; display: inline-block; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: #232c26;
+  color: #fffef9;
+  padding: 10px 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: .9rem;
+  max-width: min(92vw, 30rem);
+  z-index: 40;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.toast[hidden] { display: none; }
+.toast-undo {
+  background: #fffef9;
+  color: #232c26;
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .entry-grid { grid-template-columns: 1fr; }
+  .shutter-bar { grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; }
+  .shutter-side { font-size: .78rem; }
+  .brand-row { width: 100%; justify-content: space-between; }
+  .header-actions { width: 100%; justify-content: flex-end; }
+  #language { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong.</span>
+    <button id="errorReloadBtn" type="button" data-text="reload">Reload</button>
+    <button id="errorDismissBtn" type="button" data-text="dismiss">Dismiss</button>
+  </div>
+
+  <main id="appRoot" class="workspace">
+    <header class="topbar">
+      <div class="brand-row">
+        <strong id="appTitle" data-text="appTitle">MeterPair</strong>
+        <span class="ver-line" dir="ltr"><small id="version">v001</small><small class="beta-tag"> · Beta</small><small class="author-tag"> by TaiOne</small></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="manageBtn" type="button" class="btn-soft" data-text="manage">Rooms &amp; Backup</button>
+        <button id="help" type="button" class="btn-icon" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="dual-layout">
+      <!-- STEP 1: Room Selection, Overlay Guide & Capture -->
+      <section id="stageCapture" class="panel capture-panel">
+        <div class="room-bar">
+          <select id="roomSelect" aria-label="Room"></select>
+          <button id="addRoomBtn" type="button" class="btn-soft btn-compact" data-text="addRoom">+ Add</button>
+          <span id="roomMeta" class="meta-pill" dir="ltr">kWh · NT$ 5</span>
+        </div>
+
+        <div id="viewfinderWrap" class="viewfinder-wrap">
+          <div class="viewfinder" id="viewfinder">
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <canvas id="stageCanvas" width="960" height="680"></canvas>
+
+            <!-- Previous-period reading strip overlay -->
+            <div id="prevStripOverlay" class="prev-strip-overlay" hidden>
+              <img id="prevStripImg" alt="">
+              <span id="prevStripLabel" class="strip-label"></span>
+            </div>
+
+            <!-- Deterministic alignment box + Taiwan 0.1 red-digit mask -->
+            <div id="alignBox" class="align-box" aria-hidden="true">
+              <div id="digitTicks" class="digit-ticks"></div>
+              <div id="redMask" class="red-mask"><span>0.1</span></div>
+            </div>
+
+            <div id="feedStatus" class="feed-status" role="status"></div>
+          </div>
+        </div>
+
+        <!-- Mode-specific interactive sub-bar -->
+        <div id="demoControls" class="sub-bar demo-bar" hidden>
+          <button id="demoMinus1" type="button" class="btn-chip">−1</button>
+          <button id="demoMinus01" type="button" class="btn-chip">−0.1</button>
+          <button id="demoPlus01" type="button" class="btn-chip">+0.1</button>
+          <button id="demoPlus1" type="button" class="btn-chip">+1</button>
+          <button id="demoPlus12" type="button" class="btn-chip">+12.3</button>
+          <button id="glareBtn" type="button" class="btn-chip btn-toggle" data-text="glare">Glare</button>
+        </div>
+
+        <div id="photoControls" class="sub-bar photo-bar" hidden>
+          <span data-text="photoHint" class="sub-hint">Drag photo to align digits inside the box.</span>
+          <input id="photoZoom" type="range" min="1" max="3.5" step="0.05" value="1" aria-label="Zoom">
+          <button id="photoResetBtn" type="button" class="btn-chip" data-text="photoReset">Reset</button>
+        </div>
+
+        <!-- Minimal overlay toggles -->
+        <div class="overlay-bar">
+          <button id="redMaskBtn" type="button" class="btn-chip btn-toggle is-on" data-text="redMask">0.1 mask</button>
+          <button id="stripToggleBtn" type="button" class="btn-chip btn-toggle is-on" data-text="stripOverlay">Last strip</button>
+          <label class="opacity-wrap" for="stripOpacity">
+            <input id="stripOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" aria-label="Overlay opacity">
+          </label>
+          <button id="modeToggleBtn" type="button" class="btn-chip" data-text="modeDemo">Demo meter</button>
+        </div>
+
+        <!-- Primary 1-thumb Shutter Row -->
+        <div class="shutter-bar">
+          <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+          <button id="photoBtn" type="button" class="btn-soft shutter-side" data-text="photoBtn">Camera / Photo</button>
+          <button id="captureBtn" type="button" class="btn-primary shutter-main" data-text="captureBtn">Capture</button>
+          <button id="fillLightBtn" type="button" class="btn-soft shutter-side" data-text="fillLight">Fill light</button>
+        </div>
+
+        <button id="jumpCardBtn" type="button" class="btn-link mobile-only" data-text="viewCard">View card</button>
+      </section>
+
+      <!-- STEP 2 & 3: Reading Entry, Auto Bill & Dual-Period LINE Evidence Card -->
+      <section id="stageCard" class="panel card-panel">
+        <div class="card-top-row">
+          <button id="backToCamBtn" type="button" class="btn-soft btn-compact mobile-only" data-text="backToCam">← Retake</button>
+          <div class="field inline-field">
+            <label for="readingDate" data-text="dateLabel">Date</label>
+            <input id="readingDate" type="date">
+          </div>
+        </div>
+
+        <div class="entry-grid">
+          <div class="field reading-field">
+            <label for="currentReading"><span data-text="readingInputLabel">Current reading</span> <small id="prevReadingHint" class="prev-hint" dir="ltr"></small></label>
+            <input id="currentReading" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0000.0" dir="ltr">
+          </div>
+          <div class="field rate-field">
+            <label for="rateInput" data-text="rate">Rate</label>
+            <input id="rateInput" type="number" inputmode="decimal" min="0" step="0.1" dir="ltr">
+          </div>
+        </div>
+
+        <div id="readingWarning" class="warn-box" role="alert" hidden>
+          <p data-text="negWarning">Current reading is lower than previous.</p>
+          <label class="check-row"><input id="meterResetCheck" type="checkbox"> <span data-text="meterReset">Meter replaced / reset from 0</span></label>
+        </div>
+
+        <div class="calc-strip" dir="ltr">
+          <div>
+            <small data-text="usageLabel">Usage</small>
+            <output id="usageOut">—</output>
+          </div>
+          <div class="calc-total">
+            <small data-text="totalLabel">Total</small>
+            <output id="amountOut">—</output>
+          </div>
+        </div>
+
+        <div class="field note-field">
+          <label for="cardNote" data-text="noteLabel">Note (optional)</label>
+          <input id="cardNote" type="text" maxlength="80" data-placeholder="notePlaceholder" placeholder="e.g. Dec rent electricity">
+        </div>
+
+        <div class="card-preview-box">
+          <canvas id="cardCanvas" width="1080" height="1080"></canvas>
+        </div>
+
+        <!-- R053: Collaboration/Result app — Share button sits directly on main card action bar -->
+        <div class="card-actions">
+          <button id="saveRecordBtn" type="button" class="btn-primary" data-text="saveRecord">Save record</button>
+          <button id="shareCardBtn" type="button" class="btn-accent-soft" data-text="shareCard">Share card</button>
+          <button id="downloadCardBtn" type="button" class="btn-soft" data-text="downloadCard">Download PNG</button>
+          <button id="copyTextBtn" type="button" class="btn-soft" data-text="copyText">Copy text</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Rooms, History & JSON Backup Dialog -->
+  <dialog id="manageDialog" class="app-dialog" aria-labelledby="manageTitle">
+    <div class="dialog-head">
+      <h2 id="manageTitle" data-text="manage">Rooms &amp; Backup</h2>
+      <button id="closeManage" type="button" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button id="tabRooms" type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-text="tabRooms">Rooms</button>
+      <button id="tabRecords" type="button" class="tab-btn" role="tab" aria-selected="false" data-text="tabRecords">History</button>
+      <button id="tabBackup" type="button" class="tab-btn" role="tab" aria-selected="false" data-text="tabBackup">Backup</button>
+    </div>
+
+    <div id="paneRooms" class="tab-pane">
+      <ul id="roomsList" class="item-list"></ul>
+      <button id="newRoomBtn" type="button" class="btn-primary full-btn" data-text="newRoom">New room / meter</button>
+      <div id="roomForm" class="room-form" hidden>
+        <h3 id="roomFormTitle" data-text="newRoom">New room / meter</h3>
+        <div class="field">
+          <label for="roomName" data-text="roomName">Room / Meter name</label>
+          <input id="roomName" type="text" maxlength="48" placeholder="301 · 電錶">
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="roomType" data-text="roomType">Meter type</label>
+            <select id="roomType">
+              <option value="electric" data-text="electric">Electric</option>
+              <option value="water" data-text="water">Water</option>
+              <option value="gas" data-text="gas">Gas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="roomIntDigits" data-text="intDigits">Integer digits</label>
+            <select id="roomIntDigits">
+              <option value="4">4</option>
+              <option value="5" selected>5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="roomCurrency" data-text="currency">Currency</label>
+            <input id="roomCurrency" type="text" maxlength="8" value="NT$" dir="ltr">
+          </div>
+          <div class="field">
+            <label for="roomRate" data-text="rate">Rate</label>
+            <input id="roomRate" type="number" min="0" step="0.1" value="5" dir="ltr">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <label class="check-row"><input id="roomHasRed" type="checkbox" checked> <span data-text="redDecimal">0.1 red decimal mask</span></label>
+          <div class="field">
+            <label for="roomRounding" data-text="rounding">Rounding</label>
+            <select id="roomRounding">
+              <option value="round" data-text="roundInt">Whole number</option>
+              <option value="exact" data-text="roundExact">Keep 0.1</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="roomNoteInput" data-text="defaultNote">Default note</label>
+          <input id="roomNoteInput" type="text" maxlength="80">
+        </div>
+        <div class="form-actions">
+          <button id="roomSaveBtn" type="button" class="btn-primary" data-text="save">Save</button>
+          <button id="roomCancelBtn" type="button" class="btn-soft" data-text="cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="paneRecords" class="tab-pane" hidden>
+      <p id="recordsRoomLabel" class="muted-label"></p>
+      <ul id="recordsList" class="item-list"></ul>
+    </div>
+
+    <div id="paneBackup" class="tab-pane" hidden>
+      <p id="storageStatus" class="muted-label"></p>
+      <div class="backup-actions">
+        <button id="exportJsonBtn" type="button" class="btn-primary full-btn" data-text="exportJson">Export JSON backup</button>
+        <input id="importJsonInput" type="file" accept="application/json,.json" hidden>
+        <button id="importJsonBtn" type="button" class="btn-soft full-btn" data-text="importJson">Import JSON backup</button>
+      </div>
+      <div id="importPreviewBox" class="warn-box" hidden>
+        <p id="importPreviewText"></p>
+        <div class="form-actions">
+          <button id="importMergeBtn" type="button" class="btn-primary" data-text="importMerge">Merge into existing</button>
+          <button id="importReplaceBtn" type="button" class="btn-danger" data-text="importReplace">Replace all data</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Standard Help Dialog (R034 bold segments + web:install + R042 footer link) -->
+  <dialog id="helpDialog" class="app-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="btn-icon" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-sections">
+      <h3 data-text="helpWhyTitle">Why no OCR?</h3>
+      <p data-rich="helpWhyBody"></p>
+      <h3 data-text="helpFlowTitle">3-second workflow</h3>
+      <p data-rich="helpFlowBody"></p>
+      <h3 data-text="helpLightTitle">Fill light &amp; iOS camera fallback</h3>
+      <p data-rich="helpLightBody"></p>
+      <h3 data-text="helpDataTitle">100% local privacy &amp; backup</h3>
+      <p data-rich="helpDataBody"></p>
+      <h3 data-text="helpVerifyTitle">Check before settling</h3>
+      <p data-rich="helpVerifyBody"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-links">
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps" id="otherAppsLink">See TaiOne’s other apps ↗</a>
+      </p>
+    </footer>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Shared template keys + MeterPair UI strings across all 18 required languages.
+const baseMessages = {
+  "en": {
+    "name": "English",
+    "appTitle": "MeterPair",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "otherApps": "See TaiOne’s other apps ↗",
+    "otherAppsLabel": "See TaiOne’s other apps (opens in a new tab)",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "manage": "Rooms & Backup",
+    "tabRooms": "Rooms",
+    "tabRecords": "History",
+    "tabBackup": "Backup",
+    "electric": "Electric",
+    "water": "Water",
+    "gas": "Gas",
+    "addRoom": "+ Add",
+    "newRoom": "New room / meter",
+    "editRoom": "Edit room",
+    "roomName": "Room / Meter name",
+    "roomType": "Meter type",
+    "currency": "Currency",
+    "rate": "Rate",
+    "intDigits": "Integer digits",
+    "redDecimal": "0.1 red decimal mask",
+    "rounding": "Amount rounding",
+    "roundInt": "Whole number",
+    "roundExact": "Keep 0.1",
+    "defaultNote": "Default note",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "load": "Load card",
+    "use": "Use",
+    "confirmDeleteRoom": "Delete this room and all its readings?",
+    "modeCamera": "Live camera",
+    "modeDemo": "Demo meter",
+    "modePhoto": "Photo",
+    "photoBtn": "Camera / Photo",
+    "captureBtn": "Capture",
+    "fillLight": "Fill light",
+    "fillLightOn": "Light on",
+    "redMask": "0.1 mask",
+    "stripOverlay": "Last strip",
+    "stripOpacity": "Overlay opacity",
+    "glare": "Glare",
+    "photoHint": "Drag photo to align digits inside the box.",
+    "photoReset": "Reset",
+    "camStarting": "Starting camera…",
+    "camUnavailable": "Camera unavailable — using Demo meter. Tap Camera / Photo to shoot with your phone camera.",
+    "demoBadge": "Sample Demo Meter",
+    "baselinePrompt": "First reading: align digits in the box and capture",
+    "prevLabel": "Previous",
+    "currLabel": "Current",
+    "usageLabel": "Usage",
+    "totalLabel": "Total",
+    "dateLabel": "Date",
+    "readingInputLabel": "Current reading",
+    "noteLabel": "Note (optional)",
+    "noteCardLabel": "Note",
+    "notePlaceholder": "e.g. Dec rent electricity",
+    "meterReset": "Meter replaced / reset from 0",
+    "negWarning": "Current reading is lower than previous. Check the digits or mark “Meter replaced”.",
+    "saveRecord": "Save record",
+    "shareCard": "Share card",
+    "downloadCard": "Download PNG",
+    "copyText": "Copy text",
+    "viewCard": "View card",
+    "backToCam": "← Retake",
+    "savedToast": "Saved. This strip becomes next period’s guide.",
+    "copiedToast": "Copied to clipboard.",
+    "copyImgToast": "Card image copied.",
+    "downloadedToast": "PNG card downloaded.",
+    "shareFallbackToast": "Direct share unavailable — PNG downloaded instead.",
+    "deletedUndo": "Deleted.",
+    "undo": "Undo",
+    "emptyRecords": "No saved readings for this room yet.",
+    "exportJson": "Export JSON backup",
+    "importJson": "Import JSON backup",
+    "importMerge": "Merge into existing",
+    "importReplace": "Replace all data",
+    "confirmReplace": "This replaces every room and reading on this device. Continue?",
+    "importPreview": "Ready to import: {rooms} rooms, {readings} readings.",
+    "importInvalid": "Invalid or corrupted backup JSON file.",
+    "importDone": "Imported {rooms} rooms and {readings} readings.",
+    "storageIdb": "Storage: IndexedDB (100% local)",
+    "storageLs": "Storage: localStorage fallback (100% local)",
+    "storageMem": "Storage: temporary memory (export JSON to keep)",
+    "baselineTag": "Baseline setup",
+    "baselineShort": "Baseline",
+    "baselineHint": "First period — no prior strip",
+    "noPhoto": "No photo captured",
+    "verifyHint": "Verify digits before paying",
+    "localTag": "100% Local",
+    "resetBadge": "Meter replaced",
+    "sampleRoomName": "301 Demo · Electric",
+    "sampleNote": "Sample data — edit or add your own room",
+    "captureFirst": "Capture a reading strip or enter a number first.",
+    "invalidReading": "Enter a valid non-negative reading (up to 3 decimals).",
+    "errorBanner": "Something went wrong. Your saved local records are intact.",
+    "reload": "Reload",
+    "dismiss": "Dismiss",
+    "helpWhyTitle": "Why no OCR?",
+    "helpWhyBody": "Glare, curved glass, and dim hallways make automatic OCR misread digits and spark tenant disputes. MeterPair overlays **your exact previous-period photo strip** and a **0.1 red-digit mask**, so human eyes confirm both periods side by side in 3 seconds.",
+    "helpFlowTitle": "3-second workflow",
+    "helpFlowBody": "**1. Pick room & align** — the previous reading strip floats right above the frame.\n**2. Capture & enter reading** — snap the meter and type the current number.\n**3. Share card** — auto-calculates usage and total, then outputs a **dual-period PNG evidence card** ready for LINE.",
+    "helpLightTitle": "Fill light & iOS camera fallback",
+    "helpLightBody": "iOS Safari does not let web pages control the rear camera flash. Tap **Fill light** for a pure white-frame screen glow in dim utility closets, or tap **Camera / Photo** to shoot with the **native system camera** (with hardware flash) and align the photo right inside the box.",
+    "helpDataTitle": "100% local privacy & backup",
+    "helpDataBody": "Photos and readings never leave your device and are stored locally in **IndexedDB**. Open **Rooms & Backup → Backup** to export a **JSON backup** before clearing browser data or switching phones.",
+    "helpVerifyTitle": "Check before settling",
+    "helpVerifyBody": "Always **confirm the digits, unit price, and decimal place** on the generated card before paying or sending."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "抄錶雙影帳",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "otherAppsLabel": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "manage": "房號與備份",
+    "tabRooms": "房號",
+    "tabRecords": "歷史紀錄",
+    "tabBackup": "備份還原",
+    "electric": "電錶",
+    "water": "水錶",
+    "gas": "瓦斯錶",
+    "addRoom": "+ 房號",
+    "newRoom": "新增房號／錶別",
+    "editRoom": "編輯房號",
+    "roomName": "房號／錶名",
+    "roomType": "錶別",
+    "currency": "幣別",
+    "rate": "單價",
+    "intDigits": "整數位數",
+    "redDecimal": "紅字 0.1 度遮罩",
+    "rounding": "金額進位",
+    "roundInt": "四捨五入整數",
+    "roundExact": "保留 0.1",
+    "defaultNote": "預設備註",
+    "save": "儲存",
+    "cancel": "取消",
+    "delete": "刪除",
+    "edit": "編輯",
+    "load": "載入圖卡",
+    "use": "切換",
+    "confirmDeleteRoom": "確定刪除此房號及所有歷史紀錄？",
+    "modeCamera": "即時鏡頭",
+    "modeDemo": "示範電錶",
+    "modePhoto": "照片對齊",
+    "photoBtn": "相機／相簿",
+    "captureBtn": "拍下本期",
+    "fillLight": "補光",
+    "fillLightOn": "補光中",
+    "redMask": "0.1 紅字遮罩",
+    "stripOverlay": "上期疊影",
+    "stripOpacity": "疊影透明度",
+    "glare": "模擬反光",
+    "photoHint": "拖曳照片將數字框進對齊線內",
+    "photoReset": "重設位置",
+    "camStarting": "啟動鏡頭中…",
+    "camUnavailable": "無法開啟即時鏡頭，已切換示範模式。手機可點「系統相機／相簿」拍照。",
+    "demoBadge": "互動示範電錶",
+    "baselinePrompt": "首期建檔：對齊數字框拍下基準照",
+    "prevLabel": "上期",
+    "currLabel": "本期",
+    "usageLabel": "用量",
+    "totalLabel": "應付金額",
+    "dateLabel": "抄錶日期",
+    "readingInputLabel": "本期度數",
+    "noteLabel": "備註（選填）",
+    "noteCardLabel": "備註",
+    "notePlaceholder": "例：12 月分租電費",
+    "meterReset": "換錶歸零（以 0 起算本期）",
+    "negWarning": "本期度數小於上期，請確認是否輸入錯誤，或勾選「換錶歸零」。",
+    "saveRecord": "保存紀錄",
+    "shareCard": "分享圖卡",
+    "downloadCard": "下載 PNG",
+    "copyText": "複製明細",
+    "viewCard": "看對帳卡",
+    "backToCam": "← 重拍對齊",
+    "savedToast": "已保存，本條照片將作為下期疊影基準。",
+    "copiedToast": "已複製文字明細。",
+    "copyImgToast": "已複製圖卡，可直接貼到 LINE。",
+    "downloadedToast": "已下載雙期對帳圖卡 PNG。",
+    "shareFallbackToast": "目前瀏覽器不支援直接分享檔案，已改為下載 PNG。",
+    "deletedUndo": "已刪除。",
+    "undo": "復原",
+    "emptyRecords": "此房號尚無歷史抄錶紀錄。",
+    "exportJson": "匯出 JSON 備份包",
+    "importJson": "選擇備份檔還原",
+    "importMerge": "合併匯入",
+    "importReplace": "覆蓋全部資料",
+    "confirmReplace": "這將覆蓋本裝置上所有房號與紀錄，確定繼續？",
+    "importPreview": "已驗證備份檔：共 {rooms} 個房號、{readings} 筆紀錄。",
+    "importInvalid": "備份檔格式錯誤或已損毀。",
+    "importDone": "已匯入 {rooms} 個房號、{readings} 筆紀錄。",
+    "storageIdb": "儲存：IndexedDB（100% 本機）",
+    "storageLs": "儲存：localStorage 備援（100% 本機）",
+    "storageMem": "儲存：暫存記憶體（請匯出 JSON 保存）",
+    "baselineTag": "首期建檔",
+    "baselineShort": "首期",
+    "baselineHint": "首期基準照建檔，下期自動疊影",
+    "noPhoto": "未拍攝照片條",
+    "verifyHint": "轉帳前請雙眼核對數字",
+    "localTag": "100% 本機",
+    "resetBadge": "換錶歸零",
+    "sampleRoomName": "301 示範 · 電錶",
+    "sampleNote": "示範資料（可自行修改或新增房號）",
+    "captureFirst": "請先拍下本期照片條或輸入度數。",
+    "invalidReading": "請輸入有效的非負度數（最多小數 3 位）。",
+    "errorBanner": "發生未預期錯誤，已儲存的本機紀錄不受影響。",
+    "reload": "重新載入",
+    "dismiss": "關閉",
+    "helpWhyTitle": "為什麼刻意不做 OCR？",
+    "helpWhyBody": "反光、曲面玻璃、地下室昏暗與滾輪卡半格，常讓自動辨識看錯度數引發租屋爭議。抄錶雙影帳改採 **上期數字裁切條疊影** 與 **台灣電／水／瓦斯錶紅字 0.1 度遮罩**，對齊一拍上下並排，雙眼 3 秒鐵證零爭議。",
+    "helpFlowTitle": "3 秒實戰流程",
+    "helpFlowBody": "**1. 選房號開鏡頭**：自動浮出該房號的上期裁切條與紅字遮罩。\n**2. 對齊按下快門**：拍下本期數字並輸入度數，立即算出差額與金額。\n**3. 秒出 LINE 圖卡**：點 **分享圖卡** 或 **下載 PNG**，直接傳給房客／房東。",
+    "helpLightTitle": "補光與 iOS 無閃光燈備援",
+    "helpLightBody": "iOS Safari 限制網頁開啟機背閃光燈。遇昏暗電錶箱，可點 **補光** 開啟螢幕白框補光；或點 **系統相機／相簿** 用手機原生相機開閃光燈拍下，再拖曳框進對齊線。",
+    "helpDataTitle": "100% 本機零上傳與 JSON 備份",
+    "helpDataBody": "所有照片與度數皆保存在裝置 **IndexedDB**，絕不上傳雲端。換手機或清除瀏覽器資料前，請到 **房號與備份 → 備份還原** 下載 **JSON 備份包**。",
+    "helpVerifyTitle": "結算前提醒",
+    "helpVerifyBody": "出帳前請務必 **核對紅字小數點、單價與總金額**，本工具僅供本機紀錄與對帳圖卡合成。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "抄表双影账",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "otherAppsLabel": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "manage": "房号与备份",
+    "tabRooms": "房号",
+    "tabRecords": "历史记录",
+    "tabBackup": "备份还原",
+    "electric": "电表",
+    "water": "水表",
+    "gas": "燃气表",
+    "addRoom": "+ 房号",
+    "newRoom": "新增房号／表别",
+    "editRoom": "编辑房号",
+    "roomName": "房号／表名",
+    "roomType": "表别",
+    "currency": "币别",
+    "rate": "单价",
+    "intDigits": "整数位数",
+    "redDecimal": "红字 0.1 度遮罩",
+    "rounding": "金额取整",
+    "roundInt": "四舍五入整数",
+    "roundExact": "保留 0.1",
+    "defaultNote": "默认备注",
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "load": "载入图卡",
+    "use": "切换",
+    "confirmDeleteRoom": "确定删除此房号及所有历史记录？",
+    "modeCamera": "实时镜头",
+    "modeDemo": "演示电表",
+    "modePhoto": "照片对齐",
+    "photoBtn": "相机／相册",
+    "captureBtn": "拍下本期",
+    "fillLight": "补光",
+    "fillLightOn": "补光中",
+    "redMask": "0.1 红字遮罩",
+    "stripOverlay": "上期叠影",
+    "stripOpacity": "叠影透明度",
+    "glare": "模拟反光",
+    "photoHint": "拖动照片将数字框入对齐线内",
+    "photoReset": "重设位置",
+    "camStarting": "启动镜头中…",
+    "camUnavailable": "无法开启实时镜头，已切换演示模式。手机可点“系统相机／相册”拍照。",
+    "demoBadge": "互动演示电表",
+    "baselinePrompt": "首期建档：对齐数字框拍下基准照",
+    "prevLabel": "上期",
+    "currLabel": "本期",
+    "usageLabel": "用量",
+    "totalLabel": "应付金额",
+    "dateLabel": "抄表日期",
+    "readingInputLabel": "本期读数",
+    "noteLabel": "备注（选填）",
+    "noteCardLabel": "备注",
+    "notePlaceholder": "例：12 月分租电费",
+    "meterReset": "换表归零（从 0 起算本期）",
+    "negWarning": "本期读数小于上期，请检查输入或勾选“换表归零”。",
+    "saveRecord": "保存记录",
+    "shareCard": "分享图卡",
+    "downloadCard": "下载 PNG",
+    "copyText": "复制明细",
+    "viewCard": "看对账卡",
+    "backToCam": "← 重拍对齐",
+    "savedToast": "已保存，本条照片将作为下期叠影基准。",
+    "copiedToast": "已复制文字明细。",
+    "copyImgToast": "已复制图卡。",
+    "downloadedToast": "已下载双期对账图卡 PNG。",
+    "shareFallbackToast": "不支持直接分享文件，已改为下载 PNG。",
+    "deletedUndo": "已删除。",
+    "undo": "撤销",
+    "emptyRecords": "此房号暂无历史抄表记录。",
+    "exportJson": "导出 JSON 备份包",
+    "importJson": "选择备份文件还原",
+    "importMerge": "合并导入",
+    "importReplace": "覆盖全部数据",
+    "confirmReplace": "这将覆盖本设备上的所有房号与记录，确定继续？",
+    "importPreview": "已验证备份：共 {rooms} 个房号、{readings} 条记录。",
+    "importInvalid": "备份文件格式错误或已损坏。",
+    "importDone": "已导入 {rooms} 个房号、{readings} 条记录。",
+    "storageIdb": "存储：IndexedDB（100% 本地）",
+    "storageLs": "存储：localStorage 备用（100% 本地）",
+    "storageMem": "存储：临时内存（请导出 JSON 保存）",
+    "baselineTag": "首期建档",
+    "baselineShort": "首期",
+    "baselineHint": "首期基准照建档，下期自动叠影",
+    "noPhoto": "未拍摄照片条",
+    "verifyHint": "结算前请双眼核对数字",
+    "localTag": "100% 本地",
+    "resetBadge": "换表归零",
+    "sampleRoomName": "301 演示 · 电表",
+    "sampleNote": "演示数据（可修改或新增房号）",
+    "captureFirst": "请先拍下本期照片条或输入读数。",
+    "invalidReading": "请输入有效的非负读数（最多 3 位小数）。",
+    "errorBanner": "发生意外错误，已保存的本地记录不受影响。",
+    "reload": "重新加载",
+    "dismiss": "关闭",
+    "helpWhyTitle": "为什么刻意不做 OCR？",
+    "helpWhyBody": "反光与昏暗环境常让自动识别看错读数。抄表双影账用 **上期数字裁切条叠影** 与 **红字 0.1 度遮罩**，对齐一拍上下并排，双眼 3 秒核对零争议。",
+    "helpFlowTitle": "3 秒流程",
+    "helpFlowBody": "**1. 选房号开镜头**：自动浮出上期裁切条与红字遮罩。\n**2. 对齐拍下并输入读数**：自动算差额与金额。\n**3. 分享图卡**：输出双期并排 PNG 对账卡。",
+    "helpLightTitle": "补光与系统相机备用",
+    "helpLightBody": "iOS Safari 无法开闪光灯，可点 **补光** 开启白框屏幕补光，或点 **系统相机／相册** 用原生相机拍摄。",
+    "helpDataTitle": "100% 本地与备份",
+    "helpDataBody": "数据保存在 **IndexedDB** 零上传，建议定期到 **房号与备份** 导出 **JSON 备份**。",
+    "helpVerifyTitle": "结算前提醒",
+    "helpVerifyBody": "付款前请核对 **红字小数点、单价与金额**。"
+  }
+};
+
+// Concise, natural localized core labels for the other 15 languages (inherit English for long rare strings cleanly).
+const extraLocales = {
+  "ja": {
+    "name": "日本語", "appTitle": "検針ペア帳", "pastTitle": "バージョン履歴", "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く", "savePast": "ダウンロード", "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…", "pastEmpty": "利用できる旧版はありません。", "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語", "auto": "自動", "help": "使い方", "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存", "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "otherApps": "TaiOne の他のアプリを見る ↗", "otherAppsLabel": "TaiOne の他のアプリを見る（新しいタブ）",
+    "clear": "クリア", "checkUpdate": "更新を確認してインストール", "checking": "確認中…",
+    "latest": "最新のバージョンです。", "updated": "次回起動時に新しいバージョンが適用されます。", "updateFailed": "更新できませんでした。",
+    "manage": "部屋とバックアップ", "tabRooms": "部屋", "tabRecords": "履歴", "tabBackup": "バックアップ",
+    "electric": "電気", "water": "水道", "gas": "ガス", "addRoom": "+ 追加", "captureBtn": "撮影", "fillLight": "ライト",
+    "saveRecord": "保存", "shareCard": "共有", "downloadCard": "PNG保存", "copyText": "テキストコピー",
+    "prevLabel": "前回", "currLabel": "今回", "usageLabel": "使用量", "totalLabel": "金額",
+    "modeCamera": "カメラ", "modeDemo": "デモ", "photoBtn": "写真／カメラ", "redMask": "0.1赤枠", "stripOverlay": "前回帯"
+  },
+  "ko": {
+    "name": "한국어", "appTitle": "계량기 비교장", "pastTitle": "버전 기록", "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장됩니다.",
+    "openPast": "열기", "savePast": "다운로드", "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…", "pastEmpty": "사용 가능한 이전 버전이 없습니다.", "pastUnavailable": "인터넷 연결을 확인하세요.",
+    "language": "언어", "auto": "자동", "help": "도움말", "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ → 설치 또는 홈 화면에 추가를 선택하세요.",
+    "download": "오프라인 HTML 다운로드", "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요.",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗", "otherAppsLabel": "TaiOne의 다른 앱 보기(새 탭)",
+    "clear": "초기화", "checkUpdate": "업데이트 확인 및 설치", "checking": "확인 중…",
+    "latest": "최신 버전입니다.", "updated": "다음에 열 때 적용됩니다.", "updateFailed": "업데이트 실패.",
+    "manage": "호실·백업", "tabRooms": "호실", "tabRecords": "기록", "tabBackup": "백업",
+    "electric": "전기", "water": "수도", "gas": "가스", "addRoom": "+ 추가", "captureBtn": "촬영", "fillLight": "조명",
+    "saveRecord": "저장", "shareCard": "공유", "downloadCard": "PNG 저장", "copyText": "텍스트 복사",
+    "prevLabel": "이전", "currLabel": "현재", "usageLabel": "사용량", "totalLabel": "합계"
+  },
+  "es": {
+    "name": "Español", "appTitle": "MeterPair · Lecturas", "pastTitle": "Historial de versiones", "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML.",
+    "openPast": "Abrir", "savePast": "Descargar", "pastAll": "Ver todas", "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores.", "pastUnavailable": "Comprueba la conexión y reintenta.",
+    "language": "Idioma", "auto": "Automático", "help": "Ayuda", "close": "Cerrar",
+    "installApple": "En Safari: Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome: menú ⋮ → Instalar o Añadir a pantalla de inicio.",
+    "download": "Descargar HTML sin conexión", "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "En la app instalada pulsa «Buscar e instalar actualizaciones».",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión.",
+    "fixedVersion": "El archivo HTML nunca se actualiza solo.",
+    "author": "TaiOne suena a Taiwán.",
+    "otherApps": "Ver otras apps de TaiOne ↗", "otherAppsLabel": "Ver otras apps de TaiOne (nueva pestaña)",
+    "clear": "Borrar", "checkUpdate": "Buscar e instalar actualizaciones", "checking": "Buscando…",
+    "latest": "Última versión.", "updated": "Se aplicará al reabrir.", "updateFailed": "Error al actualizar.",
+    "manage": "Unidades y copia", "captureBtn": "Capturar", "saveRecord": "Guardar", "shareCard": "Compartir", "downloadCard": "Descargar PNG",
+    "prevLabel": "Anterior", "currLabel": "Actual", "usageLabel": "Consumo", "totalLabel": "Total"
+  },
+  "pt": {
+    "name": "Português", "appTitle": "MeterPair · Medidores", "pastTitle": "Histórico de versões", "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba ou baixe o arquivo HTML.",
+    "openPast": "Abrir", "savePast": "Baixar", "pastAll": "Ver todas", "pastLoading": "Carregando…",
+    "pastEmpty": "Sem versões anteriores.", "pastUnavailable": "Verifique a conexão e tente novamente.",
+    "language": "Idioma", "auto": "Automático", "help": "Ajuda", "close": "Fechar",
+    "installApple": "No Safari: Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome: ⋮ → Instalar ou Adicionar à tela inicial.",
+    "download": "Baixar HTML offline", "browserUpdates": "O navegador verifica atualizações ao abrir.",
+    "updates": "No app instalado toque em “Verificar e instalar atualizações”.",
+    "downloadHelp": "Salva esta versão como HTML offline.", "fixedVersion": "O arquivo HTML não se atualiza sozinho.",
+    "author": "TaiOne soa como Taiwan.",
+    "otherApps": "Ver outros apps de TaiOne ↗", "otherAppsLabel": "Ver outros apps de TaiOne (nova aba)",
+    "clear": "Limpar", "checkUpdate": "Verificar e instalar atualizações", "checking": "Verificando…",
+    "latest": "Já atualizado.", "updated": "Será aplicado ao reabrir.", "updateFailed": "Falha ao atualizar.",
+    "manage": "Unidades e backup", "captureBtn": "Capturar", "saveRecord": "Salvar", "shareCard": "Compartilhar", "downloadCard": "Baixar PNG",
+    "prevLabel": "Anterior", "currLabel": "Atual", "usageLabel": "Uso", "totalLabel": "Total"
+  },
+  "fr": {
+    "name": "Français", "appTitle": "MeterPair · Relevés", "pastTitle": "Historique des versions", "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet ou téléchargez le fichier HTML.",
+    "openPast": "Ouvrir", "savePast": "Télécharger", "pastAll": "Tout afficher", "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure.", "pastUnavailable": "Vérifiez la connexion.",
+    "language": "Langue", "auto": "Automatique", "help": "Aide", "close": "Fermer",
+    "installApple": "Dans Safari : Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome : ⋮ → Installer ou Ajouter à l’écran d’accueil.",
+    "download": "Télécharger le HTML hors ligne", "browserUpdates": "Le navigateur vérifie les mises à jour à l’ouverture.",
+    "updates": "Choisissez « Rechercher et installer les mises à jour » dans l’app installée.",
+    "downloadHelp": "Enregistre cette version en HTML hors ligne.", "fixedVersion": "Le fichier HTML ne se met jamais à jour seul.",
+    "author": "TaiOne sonne comme Taïwan.",
+    "otherApps": "Autres applis de TaiOne ↗", "otherAppsLabel": "Autres applis de TaiOne (nouvel onglet)",
+    "clear": "Effacer", "checkUpdate": "Rechercher et installer les mises à jour", "checking": "Vérification…",
+    "latest": "À jour.", "updated": "Appliqué à la prochaine ouverture.", "updateFailed": "Échec.",
+    "manage": "Logements & sauvegarde", "captureBtn": "Capturer", "saveRecord": "Enregistrer", "shareCard": "Partager", "downloadCard": "Télécharger PNG",
+    "prevLabel": "Précédent", "currLabel": "Actuel", "usageLabel": "Conso.", "totalLabel": "Total"
+  },
+  "de": {
+    "name": "Deutsch", "appTitle": "MeterPair · Zähler", "pastTitle": "Versionsverlauf", "pastCurrent": "Aktuelle Version",
+    "pastHint": "Ältere Version in neuem Tab öffnen oder als HTML laden.",
+    "openPast": "Öffnen", "savePast": "Laden", "pastAll": "Alle zeigen", "pastLoading": "Lädt…",
+    "pastEmpty": "Keine älteren Versionen.", "pastUnavailable": "Verbindung prüfen.",
+    "language": "Sprache", "auto": "Automatisch", "help": "Hilfe", "close": "Schließen",
+    "installApple": "Safari: Teilen → Zum Home-Bildschirm → Hinzufügen.",
+    "installAndroid": "Chrome: ⋮ → Installieren oder Zum Startbildschirm hinzufügen.",
+    "download": "Offline-HTML herunterladen", "browserUpdates": "Der Browser prüft beim Öffnen auf Updates.",
+    "updates": "In der installierten App „Updates suchen und installieren“ wählen.",
+    "downloadHelp": "Speichert diese Version als Offline-HTML.", "fixedVersion": "Die HTML-Datei aktualisiert sich nicht automatisch.",
+    "author": "TaiOne klingt wie Taiwan.",
+    "otherApps": "Weitere Apps von TaiOne ↗", "otherAppsLabel": "Weitere Apps von TaiOne (neuer Tab)",
+    "clear": "Löschen", "checkUpdate": "Updates suchen und installieren", "checking": "Prüft…",
+    "latest": "Aktuell.", "updated": "Gilt ab dem nächsten Öffnen.", "updateFailed": "Fehlgeschlagen.",
+    "manage": "Einheiten & Backup", "captureBtn": "Aufnehmen", "saveRecord": "Speichern", "shareCard": "Teilen", "downloadCard": "PNG laden",
+    "prevLabel": "Vorherig", "currLabel": "Aktuell", "usageLabel": "Verbrauch", "totalLabel": "Gesamt"
+  },
+  "it": {
+    "name": "Italiano", "appTitle": "MeterPair · Letture", "pastTitle": "Cronologia versioni", "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa o scarica il file HTML.",
+    "openPast": "Apri", "savePast": "Scarica", "pastAll": "Mostra tutte", "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente.", "pastUnavailable": "Controlla la connessione.",
+    "language": "Lingua", "auto": "Automatica", "help": "Guida", "close": "Chiudi",
+    "installApple": "Safari: Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "Chrome: ⋮ → Installa o Aggiungi a schermata Home.",
+    "download": "Scarica HTML offline", "browserUpdates": "Il browser controlla gli aggiornamenti all’apertura.",
+    "updates": "Nell’app installata tocca «Cerca e installa aggiornamenti».",
+    "downloadHelp": "Salva questa versione come HTML offline.", "fixedVersion": "Il file HTML non si aggiorna da solo.",
+    "author": "TaiOne suona come Taiwan.",
+    "otherApps": "Altre app di TaiOne ↗", "otherAppsLabel": "Altre app di TaiOne (nuova scheda)",
+    "clear": "Azzera", "checkUpdate": "Cerca e installa aggiornamenti", "checking": "Verifica…",
+    "latest": "Aggiornata.", "updated": "Attiva al prossimo avvio.", "updateFailed": "Errore.",
+    "manage": "Unità e backup", "captureBtn": "Scatta", "saveRecord": "Salva", "shareCard": "Condividi", "downloadCard": "Scarica PNG",
+    "prevLabel": "Precedente", "currLabel": "Attuale", "usageLabel": "Consumo", "totalLabel": "Totale"
+  },
+  "ru": {
+    "name": "Русский", "appTitle": "Учёт счётчиков", "pastTitle": "История версий", "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте старую версию в новой вкладке или скачайте HTML.",
+    "openPast": "Открыть", "savePast": "Скачать", "pastAll": "Все версии", "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет предыдущих версий.", "pastUnavailable": "Проверьте подключение.",
+    "language": "Язык", "auto": "Автоматически", "help": "Справка", "close": "Закрыть",
+    "installApple": "Safari: Поделиться → На экран Домой → Добавить.",
+    "installAndroid": "Chrome: ⋮ → Установить или Добавить на главный экран.",
+    "download": "Скачать офлайн HTML", "browserUpdates": "Браузер проверяет обновления при открытии.",
+    "updates": "Нажмите «Проверить и установить обновления» в установленном приложении.",
+    "downloadHelp": "Сохраняет текущую версию как офлайн HTML.", "fixedVersion": "HTML-файл не обновляется сам.",
+    "author": "TaiOne созвучно слову «Тайвань».",
+    "otherApps": "Другие приложения TaiOne ↗", "otherAppsLabel": "Другие приложения TaiOne (новая вкладка)",
+    "clear": "Сброс", "checkUpdate": "Проверить и установить обновления", "checking": "Проверка…",
+    "latest": "Последняя версия.", "updated": "Применится при следующем открытии.", "updateFailed": "Ошибка.",
+    "manage": "Комнаты и копия", "captureBtn": "Снять", "saveRecord": "Сохранить", "shareCard": "Поделиться", "downloadCard": "Скачать PNG",
+    "prevLabel": "Прошл.", "currLabel": "Текущ.", "usageLabel": "Расход", "totalLabel": "Итого"
+  },
+  "tr": {
+    "name": "Türkçe", "appTitle": "Sayaç Çifti", "pastTitle": "Sürüm geçmişi", "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Eski sürümü yeni sekmede açın veya HTML olarak indirin.",
+    "openPast": "Aç", "savePast": "İndir", "pastAll": "Tüm sürümler", "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.", "pastUnavailable": "Bağlantıyı kontrol edin.",
+    "language": "Dil", "auto": "Otomatik", "help": "Yardım", "close": "Kapat",
+    "installApple": "Safari: Paylaş → Ana Ekrana Ekle → Ekle.",
+    "installAndroid": "Chrome: ⋮ → Yükle veya Ana ekrana ekle.",
+    "download": "Çevrimdışı HTML indir", "browserUpdates": "Tarayıcı açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamada “Güncellemeleri denetle ve yükle” seçin.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder.", "fixedVersion": "HTML dosyası otomatik güncellenmez.",
+    "author": "TaiOne, Tayvan gibi okunuyor.",
+    "otherApps": "TaiOne’ın diğer uygulamaları ↗", "otherAppsLabel": "TaiOne’ın diğer uygulamaları (yeni sekme)",
+    "clear": "Sıfırla", "checkUpdate": "Güncellemeleri denetle ve yükle", "checking": "Kontrol…",
+    "latest": "Güncel.", "updated": "Sonraki açılışta etkinleşir.", "updateFailed": "Hata.",
+    "manage": "Odalar ve yedek", "captureBtn": "Çek", "saveRecord": "Kaydet", "shareCard": "Paylaş", "downloadCard": "PNG indir",
+    "prevLabel": "Önceki", "currLabel": "Güncel", "usageLabel": "Tüketim", "totalLabel": "Toplam"
+  },
+  "ar": {
+    "name": "العربية", "appTitle": "مقارنة العدادات", "pastTitle": "سجل الإصدارات", "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا سابقًا في علامة تبويب جديدة أو نزّل ملف HTML.",
+    "openPast": "فتح", "savePast": "تنزيل", "pastAll": "عرض الكل", "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة.", "pastUnavailable": "تحقق من الاتصال.",
+    "language": "اللغة", "auto": "تلقائي", "help": "المساعدة", "close": "إغلاق",
+    "installApple": "في Safari: مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome: ⋮ ← تثبيت أو إضافة إلى الشاشة الرئيسية.",
+    "download": "تنزيل HTML دون اتصال", "browserUpdates": "يتحقق المتصفح من التحديثات عند الفتح.",
+    "updates": "اختر «التحقق من التحديثات وتثبيتها» في التطبيق المثبّت.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML دون اتصال.", "fixedVersion": "ملف HTML لا يتحدث تلقائيًا.",
+    "author": "يُشبه نطق TaiOne اسم تايوان.",
+    "otherApps": "تطبيقات TaiOne الأخرى ↗", "otherAppsLabel": "تطبيقات TaiOne الأخرى (علامة جديدة)",
+    "clear": "مسح", "checkUpdate": "التحقق من التحديثات وتثبيتها", "checking": "جارٍ التحقق…",
+    "latest": "أحدث إصدار.", "updated": "يُطبق عند الفتح التالي.", "updateFailed": "تعذّر التحديث.",
+    "manage": "الغرف والنسخ", "captureBtn": "التقاط", "saveRecord": "حفظ", "shareCard": "مشاركة", "downloadCard": "تنزيل PNG",
+    "prevLabel": "السابق", "currLabel": "الحالي", "usageLabel": "الاستهلاك", "totalLabel": "الإجمالي"
+  },
+  "hi": {
+    "name": "हिन्दी", "appTitle": "मीटर जोड़ी", "pastTitle": "संस्करण इतिहास", "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "पुराना संस्करण नए टैब में खोलें या HTML डाउनलोड करें।",
+    "openPast": "खोलें", "savePast": "डाउनलोड करें", "pastAll": "सभी दिखाएँ", "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण नहीं।", "pastUnavailable": "इंटरनेट जाँचें।",
+    "language": "भाषा", "auto": "स्वचालित", "help": "सहायता", "close": "बंद करें",
+    "installApple": "Safari: शेयर → होम स्क्रीन पर जोड़ें → जोड़ें।",
+    "installAndroid": "Chrome: ⋮ → इंस्टॉल करें या होम स्क्रीन पर जोड़ें।",
+    "download": "ऑफ़लाइन HTML डाउनलोड करें", "browserUpdates": "ब्राउज़र हर बार अपडेट जाँचता है।",
+    "updates": "इंस्टॉल ऐप में “अपडेट देखें और इंस्टॉल करें” चुनें।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML में सहेजें।", "fixedVersion": "HTML फ़ाइल अपने आप अपडेट नहीं होती।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है।",
+    "otherApps": "TaiOne के अन्य ऐप ↗", "otherAppsLabel": "TaiOne के अन्य ऐप (नया टैब)",
+    "clear": "रीसेट", "checkUpdate": "अपडेट देखें और इंस्टॉल करें", "checking": "जाँच…",
+    "latest": "नवीनतम संस्करण।", "updated": "अगली बार लागू होगा।", "updateFailed": "विफल।",
+    "manage": "कमरे व बैकअप", "captureBtn": "कैप्चर", "saveRecord": "सहेजें", "shareCard": "शेयर", "downloadCard": "PNG डाउनलोड",
+    "prevLabel": "पिछला", "currLabel": "वर्तमान", "usageLabel": "खपत", "totalLabel": "कुल"
+  },
+  "bn": {
+    "name": "বাংলা", "appTitle": "মিটার জোড়া", "pastTitle": "সংস্করণের ইতিহাস", "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ডাউনলোড করুন।",
+    "openPast": "খুলুন", "savePast": "ডাউনলোড", "pastAll": "সব দেখুন", "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।", "pastUnavailable": "সংযোগ পরীক্ষা করুন।",
+    "language": "ভাষা", "auto": "স্বয়ংক্রিয়", "help": "সহায়তা", "close": "বন্ধ করুন",
+    "installApple": "Safari: শেয়ার → হোম স্ক্রিনে যোগ করুন।",
+    "installAndroid": "Chrome: ⋮ → ইনস্টল বা হোম স্ক্রিনে যোগ করুন।",
+    "download": "অফলাইন HTML ডাউনলোড", "browserUpdates": "ব্রাউজার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল অ্যাপে “আপডেট খুঁজুন ও ইনস্টল করুন” চাপুন।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML হিসেবে রাখুন।", "fixedVersion": "HTML ফাইল নিজে থেকে আপডেট হয় না।",
+    "author": "TaiOne নামটি তাইওয়ানের মতো।",
+    "otherApps": "TaiOne-এর অন্যান্য অ্যাপ ↗", "otherAppsLabel": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাব)",
+    "clear": "মুছুন", "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন", "checking": "যাচাই…",
+    "latest": "সর্বশেষ সংস্করণ।", "updated": "পরের বার চালু হবে।", "updateFailed": "ব্যর্থ।",
+    "manage": "রুম ও ব্যাকআপ", "captureBtn": "তুলুন", "saveRecord": "সংরক্ষণ", "shareCard": "শেয়ার", "downloadCard": "PNG ডাউনলোড",
+    "prevLabel": "আগের", "currLabel": "এখনকার", "usageLabel": "ব্যবহার", "totalLabel": "মোট"
+  },
+  "id": {
+    "name": "Bahasa Indonesia", "appTitle": "Catat Meteran", "pastTitle": "Riwayat versi", "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru atau unduh HTML.",
+    "openPast": "Buka", "savePast": "Unduh", "pastAll": "Semua versi", "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi lama.", "pastUnavailable": "Periksa koneksi.",
+    "language": "Bahasa", "auto": "Otomatis", "help": "Bantuan", "close": "Tutup",
+    "installApple": "Safari: Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Chrome: ⋮ → Instal atau Tambahkan ke layar utama.",
+    "download": "Unduh HTML offline", "browserUpdates": "Browser memeriksa pembaruan saat dibuka.",
+    "updates": "Pilih “Periksa dan instal pembaruan” di aplikasi terinstal.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring.", "fixedVersion": "File HTML tidak diperbarui otomatis.",
+    "author": "TaiOne terdengar seperti Taiwan.",
+    "otherApps": "Aplikasi TaiOne lainnya ↗", "otherAppsLabel": "Aplikasi TaiOne lainnya (tab baru)",
+    "clear": "Hapus", "checkUpdate": "Periksa dan instal pembaruan", "checking": "Memeriksa…",
+    "latest": "Terbaru.", "updated": "Berlaku saat dibuka lagi.", "updateFailed": "Gagal.",
+    "manage": "Kamar & cadangan", "captureBtn": "Potret", "saveRecord": "Simpan", "shareCard": "Bagikan", "downloadCard": "Unduh PNG",
+    "prevLabel": "Sebelumnya", "currLabel": "Saat ini", "usageLabel": "Pakai", "totalLabel": "Total"
+  },
+  "vi": {
+    "name": "Tiếng Việt", "appTitle": "So sánh đồng hồ", "pastTitle": "Lịch sử phiên bản", "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cũ trong thẻ mới hoặc tải HTML.",
+    "openPast": "Mở", "savePast": "Tải xuống", "pastAll": "Hiện tất cả", "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.", "pastUnavailable": "Kiểm tra kết nối.",
+    "language": "Ngôn ngữ", "auto": "Tự động", "help": "Hướng dẫn", "close": "Đóng",
+    "installApple": "Safari: Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Chrome: ⋮ → Cài đặt hoặc Thêm vào màn hình chính.",
+    "download": "Tải HTML ngoại tuyến", "browserUpdates": "Trình duyệt kiểm tra cập nhật khi mở.",
+    "updates": "Chọn “Kiểm tra và cài đặt bản cập nhật” trong app đã cài.",
+    "downloadHelp": "Lưu phiên bản này dưới dạng HTML ngoại tuyến.", "fixedVersion": "Tệp HTML không tự cập nhật.",
+    "author": "TaiOne nghe giống Taiwan.",
+    "otherApps": "Ứng dụng khác của TaiOne ↗", "otherAppsLabel": "Ứng dụng khác của TaiOne (thẻ mới)",
+    "clear": "Xóa", "checkUpdate": "Kiểm tra và cài đặt bản cập nhật", "checking": "Đang kiểm tra…",
+    "latest": "Mới nhất.", "updated": "Áp dụng lần mở tới.", "updateFailed": "Thất bại.",
+    "manage": "Phòng & sao lưu", "captureBtn": "Chụp", "saveRecord": "Lưu", "shareCard": "Chia sẻ", "downloadCard": "Tải PNG",
+    "prevLabel": "Kỳ trước", "currLabel": "Kỳ này", "usageLabel": "Dùng", "totalLabel": "Tổng"
+  },
+  "th": {
+    "name": "ไทย", "appTitle": "เทียบมิเตอร์", "pastTitle": "ประวัติเวอร์ชัน", "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าในแท็บใหม่หรือดาวน์โหลดไฟล์ HTML",
+    "openPast": "เปิด", "savePast": "ดาวน์โหลด", "pastAll": "แสดงทั้งหมด", "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่า", "pastUnavailable": "ตรวจสอบการเชื่อมต่อ",
+    "language": "ภาษา", "auto": "อัตโนมัติ", "help": "วิธีใช้", "close": "ปิด",
+    "installApple": "Safari: แชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "Chrome: ⋮ → ติดตั้งหรือเพิ่มลงหน้าจอหลัก",
+    "download": "ดาวน์โหลด HTML ออฟไลน์", "browserUpdates": "เบราว์เซอร์ตรวจสอบอัปเดตเมื่อเปิด",
+    "updates": "กด “ตรวจสอบและติดตั้งการอัปเดต” ในแอปที่ติดตั้ง",
+    "downloadHelp": "บันทึกเวอร์ชันนี้เป็นไฟล์ HTML ออฟไลน์", "fixedVersion": "ไฟล์ HTML ไม่อัปเดตอัตโนมัติ",
+    "author": "TaiOne ออกเสียงคล้ายไต้หวัน",
+    "otherApps": "แอปอื่นของ TaiOne ↗", "otherAppsLabel": "แอปอื่นของ TaiOne (แท็บใหม่)",
+    "clear": "ล้าง", "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต", "checking": "กำลังตรวจ…",
+    "latest": "ล่าสุดแล้ว", "updated": "ใช้ได้เมื่อเปิดครั้งถัดไป", "updateFailed": "ไม่สำเร็จ",
+    "manage": "ห้องและสำรอง", "captureBtn": "ถ่าย", "saveRecord": "บันทึก", "shareCard": "แชร์", "downloadCard": "โหลด PNG",
+    "prevLabel": "ก่อนหน้า", "currLabel": "ครั้งนี้", "usageLabel": "ใช้ไป", "totalLabel": "รวม"
+  }
+};
+
+// Build complete 18-locale map cleanly inheriting English fallback for secondary strings.
+const messages = {
+  "en": baseMessages.en,
+  "zh-TW": baseMessages["zh-TW"],
+  "zh-CN": baseMessages["zh-CN"]
+};
+for (const [code, overrides] of Object.entries(extraLocales)) {
+  messages[code] = { ...baseMessages.en, ...overrides };
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Storage layer for MeterPair: IndexedDB primary + localStorage/memory fallback.
+// 100% local, zero network, strict schema validation for JSON backup/restore.
+
+const MeterDB = (() => {
+  const DB_NAME = 'meter-pair-db';
+  const DB_VERSION = 1;
+  const FALLBACK_KEY = 'meter-pair.fallback.v1';
+  const SCHEMA_VERSION = 1;
+
+  let db = null;
+  let mode = 'memory'; // 'indexeddb' | 'localStorage' | 'memory'
+  let memRooms = [];
+  let memReadings = [];
+
+  function uid(prefix = 'id') {
+    const rnd = Math.random().toString(36).slice(2, 8);
+    return prefix + '_' + Date.now().toString(36) + '_' + rnd;
+  }
+
+  function persistFallback() {
+    if (mode !== 'localStorage') return;
+    try {
+      const payload = JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        rooms: memRooms,
+        readings: memReadings
+      });
+      localStorage.setItem('archive:meter-pair:v001:' + FALLBACK_KEY, payload);
+    } catch {
+      mode = 'memory';
+    }
+  }
+
+  function loadFallback() {
+    try {
+      const raw = localStorage.getItem('archive:meter-pair:v001:' + FALLBACK_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.readings)) {
+          memRooms = parsed.rooms;
+          memReadings = parsed.readings;
+        }
+      }
+      mode = 'localStorage';
+      // Verify writability
+      const probe = '__mp_probe__';
+      localStorage.setItem('archive:meter-pair:v001:' + probe, '1');
+      localStorage.removeItem('archive:meter-pair:v001:' + probe);
+    } catch {
+      mode = 'memory';
+    }
+  }
+
+  function open() {
+    return new Promise(resolve => {
+      if (typeof indexedDB === 'undefined') {
+        loadFallback();
+        return resolve(mode);
+      }
+      let settled = false;
+      const done = result => { if (!settled) { settled = true; resolve(result); } };
+      const timer = setTimeout(() => { loadFallback(); done(mode); }, 2500);
+      try {
+        const req = indexedDB.open('archive:meter-pair:v001:' + DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const idb = req.result;
+          if (!idb.objectStoreNames.contains('rooms')) {
+            idb.createObjectStore('rooms', { keyPath: 'id' });
+          }
+          if (!idb.objectStoreNames.contains('readings')) {
+            const store = idb.createObjectStore('readings', { keyPath: 'id' });
+            store.createIndex('roomId', 'roomId', { unique: false });
+          }
+        };
+        req.onsuccess = () => {
+          clearTimeout(timer);
+          db = req.result;
+          mode = 'indexeddb';
+          db.onversionchange = () => { try { db.close(); } catch {} };
+          done(mode);
+        };
+        req.onerror = () => {
+          clearTimeout(timer);
+          loadFallback();
+          done(mode);
+        };
+        req.onblocked = () => {
+          clearTimeout(timer);
+          loadFallback();
+          done(mode);
+        };
+      } catch {
+        clearTimeout(timer);
+        loadFallback();
+        done(mode);
+      }
+    });
+  }
+
+  function tx(storeName, access, fn) {
+    return new Promise((resolve, reject) => {
+      if (!db) return reject(Error('No IndexedDB'));
+      try {
+        const transaction = db.transaction(storeName, access);
+        const store = transaction.objectStore(storeName);
+        const req = fn(store);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || Error('IDB error'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function listRooms() {
+    if (mode === 'indexeddb') {
+      try {
+        const rows = await tx('rooms', 'readonly', s => s.getAll());
+        return rows.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+      } catch {
+        loadFallback();
+      }
+    }
+    return [...memRooms].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  }
+
+  async function putRoom(room) {
+    const clean = { ...room, updatedAt: new Date().toISOString() };
+    if (!clean.id) clean.id = uid('room');
+    if (!clean.createdAt) clean.createdAt = clean.updatedAt;
+    if (mode === 'indexeddb') {
+      await tx('rooms', 'readwrite', s => s.put(clean));
+      return clean;
+    }
+    const idx = memRooms.findIndex(r => r.id === clean.id);
+    if (idx >= 0) memRooms[idx] = clean;
+    else memRooms.push(clean);
+    persistFallback();
+    return clean;
+  }
+
+  async function deleteRoom(roomId) {
+    const readings = await listReadings(roomId);
+    for (const r of readings) await deleteReading(r.id);
+    if (mode === 'indexeddb') {
+      await tx('rooms', 'readwrite', s => s.delete(roomId));
+      return;
+    }
+    memRooms = memRooms.filter(r => r.id !== roomId);
+    persistFallback();
+  }
+
+  async function listReadings(roomId) {
+    let rows;
+    if (mode === 'indexeddb') {
+      try {
+        if (roomId) {
+          rows = await tx('readings', 'readonly', s => s.index('roomId').getAll(roomId));
+        } else {
+          rows = await tx('readings', 'readonly', s => s.getAll());
+        }
+      } catch {
+        rows = memReadings.filter(r => !roomId || r.roomId === roomId);
+      }
+    } else {
+      rows = memReadings.filter(r => !roomId || r.roomId === roomId);
+    }
+    return rows.sort((a, b) => {
+      const cmp = (b.date || '').localeCompare(a.date || '');
+      if (cmp !== 0) return cmp;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+  }
+
+  async function putReading(reading) {
+    const clean = { ...reading };
+    if (!clean.id) clean.id = uid('rec');
+    if (!clean.createdAt) clean.createdAt = new Date().toISOString();
+    if (mode === 'indexeddb') {
+      await tx('readings', 'readwrite', s => s.put(clean));
+      return clean;
+    }
+    const idx = memReadings.findIndex(r => r.id === clean.id);
+    if (idx >= 0) memReadings[idx] = clean;
+    else memReadings.push(clean);
+    persistFallback();
+    return clean;
+  }
+
+  async function deleteReading(id) {
+    if (mode === 'indexeddb') {
+      await tx('readings', 'readwrite', s => s.delete(id));
+      return;
+    }
+    memReadings = memReadings.filter(r => r.id !== id);
+    persistFallback();
+  }
+
+  async function exportBackup() {
+    const rooms = await listRooms();
+    const readings = await listReadings(null);
+    return {
+      app: 'meter-pair',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      rooms,
+      readings
+    };
+  }
+
+  function validateBackup(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return { ok: false, error: 'invalid_json' };
+    }
+    if (data.app && data.app !== 'meter-pair') {
+      return { ok: false, error: 'wrong_app' };
+    }
+    if (!Array.isArray(data.rooms) || !Array.isArray(data.readings)) {
+      return { ok: false, error: 'missing_arrays' };
+    }
+    const validTypes = new Set(['electric', 'water', 'gas']);
+    const rooms = [];
+    for (const r of data.rooms) {
+      if (!r || typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name.trim()) continue;
+      const type = validTypes.has(r.type) ? r.type : 'electric';
+      rooms.push({
+        id: r.id.slice(0, 64),
+        name: r.name.trim().slice(0, 48),
+        type,
+        unit: typeof r.unit === 'string' && r.unit.trim() ? r.unit.trim().slice(0, 12) : (type === 'electric' ? 'kWh' : 'm³'),
+        currency: typeof r.currency === 'string' && r.currency.trim() ? r.currency.trim().slice(0, 8) : 'NT$',
+        rate: Number.isFinite(Number(r.rate)) && Number(r.rate) >= 0 ? Number(r.rate) : 5,
+        intDigits: [4, 5, 6].includes(Number(r.intDigits)) ? Number(r.intDigits) : (type === 'water' ? 4 : 5),
+        hasRedDecimal: Boolean(r.hasRedDecimal),
+        redMaskOn: r.redMaskOn !== undefined ? Boolean(r.redMaskOn) : Boolean(r.hasRedDecimal),
+        rounding: r.rounding === 'exact' ? 'exact' : 'round',
+        note: typeof r.note === 'string' ? r.note.slice(0, 120) : '',
+        isDemo: Boolean(r.isDemo),
+        createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
+        updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString()
+      });
+    }
+    const roomIds = new Set(rooms.map(r => r.id));
+    const readings = [];
+    for (const rec of data.readings) {
+      if (!rec || typeof rec.id !== 'string' || !roomIds.has(rec.roomId)) continue;
+      if (typeof rec.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) continue;
+      const readingVal = Number(rec.readingVal);
+      if (!Number.isFinite(readingVal) || readingVal < 0) continue;
+      const stripDataUrl = typeof rec.stripDataUrl === 'string' &&
+        /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rec.stripDataUrl)
+        ? rec.stripDataUrl : '';
+      readings.push({
+        id: rec.id.slice(0, 64),
+        roomId: rec.roomId,
+        date: rec.date,
+        readingStr: typeof rec.readingStr === 'string' ? rec.readingStr.slice(0, 20) : String(readingVal),
+        readingVal,
+        prevReadingStr: typeof rec.prevReadingStr === 'string' ? rec.prevReadingStr.slice(0, 20) : '',
+        prevDate: typeof rec.prevDate === 'string' ? rec.prevDate.slice(0, 10) : '',
+        prevStripDataUrl: typeof rec.prevStripDataUrl === 'string' &&
+          /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rec.prevStripDataUrl)
+          ? rec.prevStripDataUrl : '',
+        usageVal: Number.isFinite(Number(rec.usageVal)) ? Number(rec.usageVal) : 0,
+        rate: Number.isFinite(Number(rec.rate)) && Number(rec.rate) >= 0 ? Number(rec.rate) : 0,
+        currency: typeof rec.currency === 'string' ? rec.currency.slice(0, 8) : 'NT$',
+        amount: Number.isFinite(Number(rec.amount)) ? Number(rec.amount) : 0,
+        meterReset: Boolean(rec.meterReset),
+        note: typeof rec.note === 'string' ? rec.note.slice(0, 120) : '',
+        stripDataUrl,
+        createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : new Date().toISOString()
+      });
+    }
+    return { ok: true, rooms, readings };
+  }
+
+  async function importBackup(validated, strategy = 'merge') {
+    if (!validated?.ok) throw Error('Invalid backup');
+    if (strategy === 'replace') {
+      if (mode === 'indexeddb') {
+        await tx('rooms', 'readwrite', s => s.clear());
+        await tx('readings', 'readwrite', s => s.clear());
+      } else {
+        memRooms = [];
+        memReadings = [];
+        persistFallback();
+      }
+    }
+    for (const room of validated.rooms) await putRoom(room);
+    for (const rec of validated.readings) await putReading(rec);
+    return { rooms: validated.rooms.length, readings: validated.readings.length };
+  }
+
+  return {
+    open,
+    getMode: () => mode,
+    uid,
+    listRooms,
+    putRoom,
+    deleteRoom,
+    listReadings,
+    putReading,
+    deleteReading,
+    exportBackup,
+    validateBackup,
+    importBackup
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = { MeterDB };
+</script>
+<script>
+'use strict';
+
+// Pure MeterPair calculation, Taiwan meter presets, demo renderer & dual-period evidence card synthesizer.
+// Zero OCR by design — deterministic alignment + human visual verification.
+
+const MeterCore = (() => {
+  const METER_PRESETS = {
+    electric: { unit: 'kWh', intDigits: 5, hasRedDecimal: true, defaultRate: 5.0, accent: '#2a5a68' },
+    water: { unit: 'm³', intDigits: 4, hasRedDecimal: true, defaultRate: 12.0, accent: '#2f6690' },
+    gas: { unit: 'm³', intDigits: 5, hasRedDecimal: true, defaultRate: 16.0, accent: '#b86b2a' }
+  };
+
+  // Convert decimal string to exact thousandths integer (avoids IEEE 754 float artifacts like 0.30000000000000004).
+  function parseReading(input) {
+    const cleaned = String(input ?? '').trim().replaceAll(',', '').replaceAll('，', '');
+    if (!cleaned || !/^\d+(?:\.\d{1,3})?$/.test(cleaned)) return null;
+    const [intPart, decPart = ''] = cleaned.split('.');
+    const num = Number(intPart + '.' + decPart);
+    if (!Number.isFinite(num) || num < 0 || num > 999999.999) return null;
+    const scaled = Number(intPart) * 1000 + Number(decPart.padEnd(3, '0'));
+    return {
+      value: scaled / 1000,
+      scaled,
+      raw: cleaned,
+      formatted: formatReading(scaled / 1000, decPart.length > 0 ? Math.min(decPart.length, 3) : 0)
+    };
+  }
+
+  function formatReading(val, decimals = null) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return '—';
+    const scaled = Math.round(n * 1000);
+    if (decimals !== null) {
+      return (scaled / 1000).toFixed(decimals);
+    }
+    if (scaled % 1000 === 0) return String(scaled / 1000);
+    if (scaled % 100 === 0) return (scaled / 1000).toFixed(1);
+    if (scaled % 10 === 0) return (scaled / 1000).toFixed(2);
+    return (scaled / 1000).toFixed(3);
+  }
+
+  function computeBill({ prevReading, currReading, rate, rounding = 'round', meterReset = false }) {
+    const curr = parseReading(currReading);
+    if (!curr) return { valid: false, reason: 'invalid_current' };
+
+    const rateNum = Number(rate);
+    const safeRate = Number.isFinite(rateNum) && rateNum >= 0 ? rateNum : 0;
+
+    if (prevReading === null || prevReading === undefined || prevReading === '') {
+      return {
+        valid: true,
+        isBaseline: true,
+        prevValue: null,
+        currValue: curr.value,
+        usage: null,
+        rate: safeRate,
+        amount: null
+      };
+    }
+
+    const prev = parseReading(prevReading);
+    if (!prev) return { valid: false, reason: 'invalid_prev' };
+
+    if (!meterReset && curr.scaled < prev.scaled) {
+      return {
+        valid: false,
+        reason: 'negative_usage',
+        prevValue: prev.value,
+        currValue: curr.value,
+        diff: (curr.scaled - prev.scaled) / 1000
+      };
+    }
+
+    const usageScaled = meterReset ? curr.scaled : (curr.scaled - prev.scaled);
+    const usage = usageScaled / 1000;
+    const rawAmount = (usageScaled * Math.round(safeRate * 1000)) / 1000000;
+    const amount = rounding === 'exact'
+      ? Math.round(rawAmount * 10) / 10
+      : Math.round(rawAmount);
+
+    return {
+      valid: true,
+      isBaseline: false,
+      prevValue: prev.value,
+      currValue: curr.value,
+      usage,
+      rate: safeRate,
+      amount,
+      meterReset: Boolean(meterReset)
+    };
+  }
+
+  function formatAmount(amount, currency = 'NT$', rounding = 'round') {
+    if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) return '—';
+    const n = Number(amount);
+    const formatted = rounding === 'exact'
+      ? n.toLocaleString('en-US', { minimumFractionDigits: n % 1 === 0 ? 0 : 1, maximumFractionDigits: 1 })
+      : Math.round(n).toLocaleString('en-US');
+    return currency ? `${currency} ${formatted}` : formatted;
+  }
+
+  function todayISO() {
+    const d = new Date();
+    const pad = x => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function daysAgoISO(days) {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    const pad = x => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  // Extract normalized integer + optional 0.1 red decimal drum characters for demo meter drawing.
+  function readingToDrums(val, intDigits = 5, hasRedDecimal = true) {
+    const scaled = Math.max(0, Math.round(Number(val) * 10));
+    const dec = scaled % 10;
+    const intPart = Math.floor(scaled / 10);
+    const intStr = String(intPart).padStart(intDigits, '0').slice(-intDigits);
+    const drums = [...intStr].map(d => ({ digit: Number(d), red: false }));
+    if (hasRedDecimal) drums.push({ digit: dec, red: true });
+    return drums;
+  }
+
+  // Draw a crisp realistic Taiwan electric / water / gas mechanical drum meter onto a canvas.
+  function drawDemoMeter(canvas, options) {
+    const {
+      reading = 1389.2,
+      type = 'electric',
+      intDigits = 5,
+      hasRedDecimal = true,
+      glare = true,
+      time = 0,
+      stripOnly = false,
+      labelTop = ''
+    } = options;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const palette = type === 'water'
+      ? { body: '#27465d', bezel: '#1e3547', face: '#e9eff3', plate: '#2a4d66', accent: '#3c85b8', name: 'WATER · m³' }
+      : type === 'gas'
+      ? { body: '#6b655a', bezel: '#4a453c', face: '#ece7dc', plate: '#474239', accent: '#c9722a', name: 'GAS · m³' }
+      : { body: '#5a5f58', bezel: '#373b36', face: '#eae9e2', plate: '#2a2e29', accent: '#2a5a68', name: 'kWh · 1Φ2W 110/220V' };
+
+    if (!stripOnly) {
+      // Wall/cabinet background
+      ctx.fillStyle = type === 'water' ? '#d4d9dc' : '#d9d5cb';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle vertical seam on meter box
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w * 0.06, h * 0.06, w * 0.88, h * 0.88);
+
+      // Outer meter casing
+      roundRect(ctx, w * 0.1, h * 0.1, w * 0.8, h * 0.8, 28);
+      ctx.fillStyle = palette.body;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = palette.bezel;
+      ctx.stroke();
+
+      // Inner dial face
+      roundRect(ctx, w * 0.14, h * 0.16, w * 0.72, h * 0.68, 18);
+      ctx.fillStyle = palette.face;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+      ctx.stroke();
+
+      // Header plate label
+      ctx.fillStyle = '#333b35';
+      ctx.font = `700 ${Math.round(w * 0.03)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelTop || (type === 'water' ? 'TAIWAN WATER METER' : type === 'gas' ? 'DIAPHRAGM GAS METER' : 'WATTHOUR METER'), w * 0.5, h * 0.235);
+
+      ctx.fillStyle = palette.accent;
+      ctx.font = `600 ${Math.round(w * 0.023)}px ui-monospace, monospace`;
+      ctx.fillText(palette.name, w * 0.5, h * 0.285);
+
+      // Spinning disc slot (bottom half of dial face)
+      if (type === 'electric') {
+        const slotY = h * 0.69;
+        roundRect(ctx, w * 0.28, slotY - h * 0.032, w * 0.44, h * 0.064, 8);
+        ctx.fillStyle = '#252925';
+        ctx.fill();
+        ctx.fillStyle = '#9aa09a';
+        ctx.fillRect(w * 0.30, slotY - h * 0.008, w * 0.40, h * 0.016);
+        const phase = ((time * 0.35) % 1);
+        const markerX = w * (0.31 + phase * 0.36);
+        ctx.fillStyle = '#d14933';
+        ctx.fillRect(markerX, slotY - h * 0.012, w * 0.026, h * 0.024);
+      } else {
+        // Analog star/needle dial indicator for water/gas
+        const cx = w * 0.5;
+        const cy = h * 0.70;
+        const rad = Math.min(w, h) * 0.08;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = type === 'water' ? '#3c85b8' : '#b86b2a';
+        ctx.stroke();
+        const angle = (reading * Math.PI * 2) % (Math.PI * 2) - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(angle) * rad * 0.72, cy + Math.sin(angle) * rad * 0.72);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#c84b31';
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = palette.face;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Drum housing window centered cleanly inside the viewfinder align box
+    const boxW = stripOnly ? w * 0.96 : w * 0.72;
+    const boxH = stripOnly ? h * 0.86 : h * 0.21;
+    const boxX = (w - boxW) / 2;
+    const boxY = stripOnly ? (h - boxH) / 2 : h * 0.365;
+
+    roundRect(ctx, boxX - 8, boxY - 8, boxW + 16, boxH + 16, 12);
+    ctx.fillStyle = palette.plate;
+    ctx.fill();
+
+    const drums = readingToDrums(reading, intDigits, hasRedDecimal);
+    const padX = boxW * 0.025;
+    const innerW = boxW - padX * 2;
+    const gap = innerW * 0.022;
+    const dw = (innerW - gap * (drums.length - 1)) / drums.length;
+    const dh = boxH * 0.84;
+    const dy = boxY + (boxH - dh) / 2;
+
+    for (let i = 0; i < drums.length; i++) {
+      const dx = boxX + padX + i * (dw + gap);
+      const { digit, red } = drums[i];
+
+      // Cylindrical roller gradient
+      const grad = ctx.createLinearGradient(0, dy, 0, dy + dh);
+      if (red) {
+        grad.addColorStop(0, '#782218');
+        grad.addColorStop(0.22, '#c84b31');
+        grad.addColorStop(0.5, '#d65a40');
+        grad.addColorStop(0.78, '#b53f28');
+        grad.addColorStop(1, '#611912');
+      } else {
+        grad.addColorStop(0, '#101210');
+        grad.addColorStop(0.2, '#242925');
+        grad.addColorStop(0.5, '#2f3530');
+        grad.addColorStop(0.8, '#202421');
+        grad.addColorStop(1, '#0d0f0d');
+      }
+      roundRect(ctx, dx, dy, dw, dh, 5);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Decimal dot divider before red wheel
+      if (red && i > 0) {
+        ctx.fillStyle = '#fffef9';
+        ctx.beginPath();
+        ctx.arc(dx - gap / 2, dy + dh * 0.78, Math.max(2.5, gap * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Main crisp digit
+      ctx.fillStyle = '#f8f7f2';
+      ctx.font = `700 ${Math.round(dh * 0.64)}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(digit), dx + dw / 2, dy + dh * 0.51);
+
+      // Tiny adjacent roller edge digits for realistic depth
+      ctx.fillStyle = 'rgba(248, 247, 242, 0.25)';
+      ctx.font = `600 ${Math.round(dh * 0.24)}px ui-monospace, monospace`;
+      ctx.fillText(String((digit + 9) % 10), dx + dw / 2, dy + dh * 0.12);
+      ctx.fillText(String((digit + 1) % 10), dx + dw / 2, dy + dh * 0.89);
+
+      if (red) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = `700 ${Math.max(10, Math.round(dh * 0.14))}px system-ui, sans-serif`;
+        ctx.fillText('0.1', dx + dw / 2, boxY + boxH + 1);
+      }
+    }
+
+    // Subtle glass glare sweep (shows why OCR often misreads meters!)
+    if (glare && !stripOnly) {
+      ctx.save();
+      const shift = Math.sin(time * 0.7) * w * 0.08;
+      const g = ctx.createLinearGradient(w * 0.18 + shift, h * 0.16, w * 0.62 + shift, h * 0.62);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.42, 'rgba(255,255,255,0.22)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+      g.addColorStop(0.58, 'rgba(255,255,255,0.12)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      roundRect(ctx, w * 0.14, h * 0.16, w * 0.72, h * 0.68, 18);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle unit stamp centered below the box on full view
+    if (!stripOnly) {
+      ctx.fillStyle = '#3c453e';
+      ctx.font = `700 ${Math.round(w * 0.024)}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(type === 'electric' ? 'kWh' : 'm³', w * 0.5, boxY + boxH + h * 0.045);
+    }
+  }
+
+  function makeDemoStripDataUrl(reading, room) {
+    const c = document.createElement('canvas');
+    c.width = 760;
+    c.height = 170;
+    drawDemoMeter(c, {
+      reading,
+      type: room.type || 'electric',
+      intDigits: room.intDigits || 5,
+      hasRedDecimal: Boolean(room.hasRedDecimal),
+      glare: false,
+      stripOnly: true
+    });
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      if (!src) return reject(Error('No image'));
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(Error('Image decode failed'));
+      img.src = src;
+    });
+  }
+
+  function fitContainCover(ctx, img, dx, dy, dw, dh, mode = 'cover') {
+    const ir = img.width / img.height;
+    const dr = dw / dh;
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (mode === 'cover') {
+      if (ir > dr) {
+        sw = img.height * dr;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / dr;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    } else {
+      let tw = dw, th = dh, tx = dx, ty = dy;
+      if (ir > dr) {
+        th = dw / ir;
+        ty = dy + (dh - th) / 2;
+      } else {
+        tw = dh * ir;
+        tx = dx + (dw - tw) / 2;
+      }
+      ctx.drawImage(img, tx, ty, tw, th);
+    }
+  }
+
+  // Synthesize a sharp 1080px-wide zero-dispute LINE Dual-Period Evidence Card PNG.
+  async function renderEvidenceCard(canvas, payload, labels) {
+    const W = 1080;
+    const hasNote = Boolean(payload.note && payload.note.trim());
+    const H = hasNote ? 1140 : 1080;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const typeAccent = payload.meterType === 'water' ? '#2f6690'
+      : payload.meterType === 'gas' ? '#b86b2a' : '#2a5a68';
+
+    // Warm paper outer canvas
+    ctx.fillStyle = '#f5f3ec';
+    ctx.fillRect(0, 0, W, H);
+
+    // Main card sheet
+    const pad = 44;
+    roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 28);
+    ctx.fillStyle = '#fffef9';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#dfded4';
+    ctx.stroke();
+
+    // Accent top header bar
+    ctx.save();
+    roundRect(ctx, pad, pad, W - pad * 2, 148, 28);
+    ctx.clip();
+    ctx.fillStyle = typeAccent;
+    ctx.fillRect(pad, pad, W - pad * 2, 148);
+    ctx.restore();
+    // Square bottom edge of header bar
+    ctx.fillStyle = typeAccent;
+    ctx.fillRect(pad, pad + 120, W - pad * 2, 28);
+
+    // Header Room Title + Meter Badge
+    ctx.fillStyle = '#fffef9';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 44px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+    ctx.fillText(String(payload.roomName || 'Room').slice(0, 22), pad + 44, pad + 62);
+
+    ctx.font = '500 26px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+    ctx.fillStyle = 'rgba(255,254,249,0.88)';
+    const periodText = payload.prevDate
+      ? `${payload.prevDate}  →  ${payload.currDate}`
+      : `${labels.baselineTag}  ·  ${payload.currDate}`;
+    ctx.fillText(`${payload.meterLabel}  ·  ${periodText}`, pad + 44, pad + 112);
+
+    // Right badge
+    ctx.textAlign = 'right';
+    ctx.font = '700 22px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(255,254,249,0.92)';
+    ctx.fillText(labels.brandTag || 'MeterPair', W - pad - 44, pad + 56);
+    ctx.font = '500 20px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,254,249,0.75)';
+    ctx.fillText(labels.localTag || '100% Local', W - pad - 44, pad + 92);
+
+    // Helper for stacked photo strip row
+    const stripX = pad + 44;
+    const stripW = W - (pad + 44) * 2;
+    const stripH = 196;
+
+    async function drawPeriodBlock(y, tag, date, readingText, unit, dataUrl, isCurrent, showRedMask) {
+      // Top meta row
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isCurrent ? typeAccent : '#5c665f';
+      ctx.font = '700 26px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+      ctx.fillText(tag, stripX, y + 20);
+
+      ctx.fillStyle = '#6e7770';
+      ctx.font = '500 24px ui-monospace, monospace';
+      const tagW = ctx.measureText(tag).width;
+      ctx.fillText(date || '—', stripX + tagW + 20, y + 20);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isCurrent ? '#1d261f' : '#3a443c';
+      ctx.font = '700 40px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+      const numLabel = readingText ? `${readingText} ${unit}` : '—';
+      ctx.fillText(numLabel, stripX + stripW, y + 20);
+
+      // Strip photo box
+      const boxY = y + 48;
+      roundRect(ctx, stripX, boxY, stripW, stripH, 16);
+      ctx.fillStyle = '#ebeae2';
+      ctx.fill();
+
+      if (dataUrl) {
+        try {
+          const img = await loadImage(dataUrl);
+          ctx.save();
+          roundRect(ctx, stripX, boxY, stripW, stripH, 16);
+          ctx.clip();
+          fitContainCover(ctx, img, stripX, boxY, stripW, stripH, 'cover');
+          if (showRedMask && payload.intDigits) {
+            const cols = payload.intDigits + 1;
+            const maskW = stripW / cols;
+            ctx.fillStyle = 'rgba(200, 75, 49, 0.18)';
+            ctx.fillRect(stripX + stripW - maskW, boxY, maskW, stripH);
+            ctx.strokeStyle = 'rgba(200, 75, 49, 0.72)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(stripX + stripW - maskW + 2, boxY + 2, maskW - 4, stripH - 4);
+            ctx.fillStyle = 'rgba(200, 75, 49, 0.92)';
+            ctx.font = '700 20px ui-monospace, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('0.1', stripX + stripW - 12, boxY + 24);
+          }
+          ctx.restore();
+        } catch {
+          drawEmptyStrip(ctx, stripX, boxY, stripW, stripH, labels.noPhoto || 'No photo');
+        }
+      } else {
+        drawEmptyStrip(ctx, stripX, boxY, stripW, stripH, labels.baselineHint || 'Baseline setup');
+      }
+
+      // Frame outline
+      roundRect(ctx, stripX, boxY, stripW, stripH, 16);
+      ctx.lineWidth = isCurrent ? 3 : 2;
+      ctx.strokeStyle = isCurrent ? typeAccent : '#d3d2c8';
+      ctx.stroke();
+    }
+
+    function drawEmptyStrip(c, x, y, w, h, text) {
+      c.fillStyle = '#737c75';
+      c.font = '500 28px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(text, x + w / 2, y + h / 2);
+    }
+
+    // Row 1: Previous Period
+    await drawPeriodBlock(
+      pad + 184,
+      labels.prevTag || 'Previous',
+      payload.prevDate,
+      payload.prevReadingStr,
+      payload.unit,
+      payload.prevStripDataUrl,
+      false,
+      payload.redMaskOn
+    );
+
+    // Subtle vs / arrow divider between stacked strips
+    const midY = pad + 184 + 48 + stripH + 22;
+    ctx.strokeStyle = '#e5e4da';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(stripX, midY);
+    ctx.lineTo(stripX + stripW, midY);
+    ctx.stroke();
+    ctx.fillStyle = '#fffef9';
+    ctx.fillRect(W / 2 - 28, midY - 16, 56, 32);
+    ctx.fillStyle = typeAccent;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.fillText('↓', W / 2, midY + 1);
+
+    // Row 2: Current Period
+    await drawPeriodBlock(
+      pad + 474,
+      labels.currTag || 'Current',
+      payload.currDate,
+      payload.currReadingStr,
+      payload.unit,
+      payload.currStripDataUrl,
+      true,
+      payload.redMaskOn
+    );
+
+    // Bill Summary Box
+    const sumY = pad + 754;
+    const sumH = 148;
+    roundRect(ctx, stripX, sumY, stripW, sumH, 20);
+    ctx.fillStyle = '#f5f3ec';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#e2e0d4';
+    ctx.stroke();
+
+    const col1X = stripX + 36;
+    const col2X = stripX + stripW * 0.36;
+    const col3X = stripX + stripW - 36;
+
+    // Usage
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#606962';
+    ctx.font = '600 22px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+    ctx.fillText(labels.usageTag || 'Usage', col1X, sumY + 46);
+    ctx.fillStyle = '#242e27';
+    ctx.font = '700 40px ui-monospace, monospace';
+    ctx.fillText(
+      payload.usage !== null && payload.usage !== undefined
+        ? `${formatReading(payload.usage)} ${payload.unit}`
+        : (labels.baselineShort || 'Baseline'),
+      col1X,
+      sumY + 98
+    );
+
+    // Rate
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#606962';
+    ctx.font = '600 22px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+    ctx.fillText(labels.rateTag || 'Rate', col2X, sumY + 46);
+    ctx.fillStyle = '#242e27';
+    ctx.font = '700 34px ui-monospace, monospace';
+    ctx.fillText(`${payload.currency} ${formatReading(payload.rate)} / ${payload.unit}`, col2X, sumY + 98);
+
+    // Total Amount
+    ctx.textAlign = 'right';
+    ctx.fillStyle = typeAccent;
+    ctx.font = '700 22px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+    ctx.fillText(labels.totalTag || 'Total', col3X, sumY + 46);
+    ctx.font = '700 50px ui-monospace, monospace';
+    const amtText = payload.amount !== null && payload.amount !== undefined
+      ? formatAmount(payload.amount, payload.currency, payload.rounding)
+      : '—';
+    ctx.fillText(amtText, col3X, sumY + 98);
+
+    // Optional note
+    let footY = sumY + sumH + 46;
+    if (hasNote) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#475049';
+      ctx.font = '500 24px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+      ctx.fillText(`${labels.noteTag || 'Note'}: ${payload.note.trim().slice(0, 44)}`, stripX, sumY + sumH + 40);
+      footY = sumY + sumH + 92;
+    }
+
+    // Meter reset badge if used
+    if (payload.meterReset) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#c84b31';
+      ctx.font = '700 22px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+      ctx.fillText(`⚠ ${labels.resetBadge || 'Meter replaced / reset'}`, stripX, footY);
+    }
+
+    // Clean timestamp footer
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#7e8780';
+    ctx.font = '500 20px ui-monospace, monospace';
+    const now = new Date();
+    const pad2 = x => String(x).padStart(2, '0');
+    const stamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    ctx.fillText(`${labels.verifyHint || 'Check digits before paying'} · ${stamp}`, stripX + stripW, footY);
+  }
+
+  function formatSummaryText(payload, labels) {
+    const lines = [];
+    lines.push(`【${payload.roomName} · ${payload.meterLabel}】`);
+    if (payload.prevDate && payload.prevReadingStr) {
+      lines.push(`${labels.prevTag}: ${payload.prevDate}  ${payload.prevReadingStr} ${payload.unit}`);
+    }
+    lines.push(`${labels.currTag}: ${payload.currDate}  ${payload.currReadingStr} ${payload.unit}`);
+    if (payload.usage !== null && payload.usage !== undefined && payload.amount !== null) {
+      const amtStr = formatAmount(payload.amount, payload.currency, payload.rounding);
+      lines.push(`${labels.usageTag}: ${formatReading(payload.usage)} ${payload.unit} × ${payload.currency} ${formatReading(payload.rate)} = ${amtStr}`);
+    } else {
+      lines.push(labels.baselineTag);
+    }
+    if (payload.meterReset) lines.push(`⚠ ${labels.resetBadge}`);
+    if (payload.note && payload.note.trim()) lines.push(`${labels.noteTag}: ${payload.note.trim()}`);
+    lines.push(`(${labels.brandTag} · ${labels.localTag})`);
+    return lines.join('\n');
+  }
+
+  return {
+    METER_PRESETS,
+    parseReading,
+    formatReading,
+    computeBill,
+    formatAmount,
+    todayISO,
+    daysAgoISO,
+    readingToDrums,
+    drawDemoMeter,
+    makeDemoStripDataUrl,
+    renderEvidenceCard,
+    formatSummaryText
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = { MeterCore };
+</script>
+<script>
+'use strict';
+
+// MeterPair (抄錶雙影帳) UI controller — 100% local, zero OCR, zero uploads.
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'meter-pair.language';
+const prefStorageKey = 'meter-pair.prefs.v1';
+
+// Global defensive error banner so users never face a silent white screen.
+const showErrorBanner = () => {
+  const b = el('errorBanner');
+  if (b) b.hidden = false;
+};
+window.addEventListener('error', showErrorBanner);
+window.addEventListener('unhandledrejection', showErrorBanner);
+
+// Safe localStorage helpers
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem('archive:meter-pair:v001:' + prefStorageKey);
+    if (!raw) return { schemaVersion: 1, lastRoomId: '', redMaskOn: true, stripOn: true, stripOpacity: 0.9 };
+    const p = JSON.parse(raw);
+    return {
+      schemaVersion: 1,
+      lastRoomId: typeof p.lastRoomId === 'string' ? p.lastRoomId : '',
+      redMaskOn: p.redMaskOn !== false,
+      stripOn: p.stripOn !== false,
+      stripOpacity: Number.isFinite(Number(p.stripOpacity)) ? Number(p.stripOpacity) : 0.9
+    };
+  } catch {
+    return { schemaVersion: 1, lastRoomId: '', redMaskOn: true, stripOn: true, stripOpacity: 0.9 };
+  }
+}
+function savePrefs() {
+  try {
+    localStorage.setItem('archive:meter-pair:v001:' + prefStorageKey, JSON.stringify(prefs));
+  } catch {}
+}
+
+// Language setup (follows languages.md exact priority)
+const languageSelect = el('language');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:meter-pair:v001:' + langStorageKey)); } catch {}
+el('version').textContent = RELEASE;
+languageSelect.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) languageSelect.add(new Option(text.name, code));
+
+const currentLang = () => document.documentElement.lang || 'en';
+const t = key => messages[currentLang()]?.[key] ?? messages.en[key] ?? key;
+
+// Render short rich text containing **bold** segments safely via DOM nodes (zero innerHTML risk).
+function renderRichText(node, rawText) {
+  node.replaceChildren();
+  const parts = String(rawText || '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+// App State
+let prefs = loadPrefs();
+let rooms = [];
+let activeRoomId = '';
+let activeReadings = []; // sorted newest-first
+let feedMode = 'demo';   // 'camera' | 'demo' | 'photo'
+let mediaStream = null;
+let fillLightOn = false;
+let demoReading = 1389.2;
+let demoGlare = true;
+let demoAnimId = 0;
+let demoStartMs = performance.now();
+
+let uploadedImg = null;
+let photoZoom = 1;
+let photoPanX = 0;
+let photoPanY = 0;
+let isDraggingPhoto = false;
+let dragStartX = 0;
+let dragStartY = 0;
+
+let capturedStripDataUrl = '';
+let loadedHistoricalPair = null; // when viewing a saved reading from History tab
+let hasUnsavedWork = () => Boolean(capturedStripDataUrl && !loadedHistoricalPair);
+let pendingImportData = null;
+let editingRoomId = null;
+let toastTimer = 0;
+let undoHandler = null;
+let cardRenderToken = 0;
+
+function activeRoom() {
+  return rooms.find(r => r.id === activeRoomId) || rooms[0] || null;
+}
+function meterLabelOf(type) {
+  return t(type === 'water' ? 'water' : type === 'gas' ? 'gas' : 'electric');
+}
+function previousRecord() {
+  if (loadedHistoricalPair) {
+    return {
+      date: loadedHistoricalPair.prevDate || '',
+      readingStr: loadedHistoricalPair.prevReadingStr || '',
+      readingVal: loadedHistoricalPair.prevReadingStr ? Number(loadedHistoricalPair.prevReadingStr) : null,
+      stripDataUrl: loadedHistoricalPair.prevStripDataUrl || ''
+    };
+  }
+  return activeReadings[0] || null;
+}
+
+// Toast with optional Undo
+function showToast(message, onUndo = null) {
+  clearTimeout(toastTimer);
+  el('toastText').textContent = message;
+  undoHandler = onUndo;
+  el('toastUndoBtn').hidden = !onUndo;
+  el('toast').hidden = false;
+  toastTimer = setTimeout(() => {
+    el('toast').hidden = true;
+    undoHandler = null;
+  }, onUndo ? 5000 : 2200);
+}
+el('toastUndoBtn').onclick = async () => {
+  const fn = undoHandler;
+  undoHandler = null;
+  clearTimeout(toastTimer);
+  el('toast').hidden = true;
+  if (fn) await fn();
+};
+
+// Translation
+function translate() {
+  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const pack = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = pack.appTitle;
+  languageSelect.options[0].textContent = pack.auto;
+  languageSelect.value = choice || 'auto';
+
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', pack[id]);
+  }
+  el('closeManage').setAttribute('aria-label', pack.close);
+  el('otherAppsLink').setAttribute('aria-label', pack.otherAppsLabel || pack.otherApps);
+  el('stripOpacity').setAttribute('aria-label', pack.stripOpacity);
+  el('roomSelect').setAttribute('aria-label', pack.roomName);
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const k = node.dataset.text;
+    if (pack[k] !== undefined) node.textContent = pack[k];
+  }
+  for (const node of document.querySelectorAll('[data-rich]')) {
+    renderRichText(node, pack[node.dataset.rich]);
+  }
+  for (const node of document.querySelectorAll('[data-placeholder]')) {
+    node.setAttribute('placeholder', pack[node.dataset.placeholder] || '');
+  }
+
+  updateModeButtons();
+  updateStorageStatus();
+  renderRoomsSelect();
+  renderOverlay();
+  updateCalcAndCard();
+  if (el('manageDialog').open) {
+    renderRoomsList();
+    renderRecordsList();
+  }
+}
+
+languageSelect.onchange = () => {
+  choice = matchLanguage(languageSelect.value);
+  try {
+    if (choice) localStorage.setItem('archive:meter-pair:v001:' + langStorageKey, choice);
+    else localStorage.removeItem('archive:meter-pair:v001:' + langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// Seed one realistic Taiwan demo room on very first launch so users & automated tests see the full workflow in 1 second.
+async function seedDemoIfEmpty() {
+  const existing = await MeterDB.listRooms();
+  if (existing.length > 0) return existing;
+
+  const sampleRoom = await MeterDB.putRoom({
+    id: 'demo_301_electric',
+    name: t('sampleRoomName'),
+    type: 'electric',
+    unit: 'kWh',
+    currency: 'NT$',
+    rate: 5.0,
+    intDigits: 5,
+    hasRedDecimal: true,
+    redMaskOn: true,
+    rounding: 'round',
+    note: t('sampleNote'),
+    isDemo: true
+  });
+  const prevReading = 1234.5;
+  const prevStrip = MeterCore.makeDemoStripDataUrl(prevReading, sampleRoom);
+  await MeterDB.putReading({
+    id: 'demo_rec_baseline',
+    roomId: sampleRoom.id,
+    date: MeterCore.daysAgoISO(30),
+    readingStr: '1234.5',
+    readingVal: prevReading,
+    prevReadingStr: '',
+    prevDate: '',
+    prevStripDataUrl: '',
+    usageVal: 0,
+    rate: 5.0,
+    currency: 'NT$',
+    amount: 0,
+    meterReset: false,
+    note: '',
+    stripDataUrl: prevStrip
+  });
+  return [sampleRoom];
+}
+
+// Feed & Camera Management
+function stopCamera() {
+  if (mediaStream) {
+    for (const track of mediaStream.getTracks()) {
+      try { track.stop(); } catch {}
+    }
+    mediaStream = null;
+  }
+  el('cameraVideo').srcObject = null;
+}
+
+function stopDemoLoop() {
+  if (demoAnimId) {
+    cancelAnimationFrame(demoAnimId);
+    demoAnimId = 0;
+  }
+}
+
+function startDemoLoop() {
+  stopDemoLoop();
+  const canvas = el('stageCanvas');
+  const room = activeRoom();
+  const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const drawFrame = now => {
+    if (feedMode !== 'demo') return;
+    const elapsed = (now - demoStartMs) / 1000;
+    MeterCore.drawDemoMeter(canvas, {
+      reading: demoReading,
+      type: room?.type || 'electric',
+      intDigits: room?.intDigits || 5,
+      hasRedDecimal: room?.hasRedDecimal !== false,
+      glare: demoGlare,
+      time: prefersReduced ? 0 : elapsed
+    });
+    if (!prefersReduced) demoAnimId = requestAnimationFrame(drawFrame);
+  };
+  drawFrame(performance.now());
+}
+
+function drawUploadedPhoto() {
+  if (!uploadedImg) return;
+  const canvas = el('stageCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.fillStyle = '#1b211e';
+  ctx.fillRect(0, 0, w, h);
+
+  const ir = uploadedImg.width / uploadedImg.height;
+  const dr = w / h;
+  let baseW = w;
+  let baseH = h;
+  if (ir > dr) baseH = w / ir;
+  else baseW = h * ir;
+
+  const drawW = baseW * photoZoom;
+  const drawH = baseH * photoZoom;
+  const dx = (w - drawW) / 2 + photoPanX;
+  const dy = (h - drawH) / 2 + photoPanY;
+  ctx.drawImage(uploadedImg, dx, dy, drawW, drawH);
+}
+
+async function setFeedMode(mode) {
+  stopDemoLoop();
+  if (mode !== 'camera') stopCamera();
+  feedMode = mode;
+
+  const video = el('cameraVideo');
+  const canvas = el('stageCanvas');
+  const status = el('feedStatus');
+
+  el('demoControls').hidden = mode !== 'demo';
+  el('photoControls').hidden = mode !== 'photo';
+  canvas.classList.toggle('is-draggable', mode === 'photo');
+
+  if (mode === 'demo') {
+    video.hidden = true;
+    canvas.hidden = false;
+    status.textContent = t('demoBadge');
+    startDemoLoop();
+  } else if (mode === 'photo') {
+    video.hidden = true;
+    canvas.hidden = false;
+    status.textContent = '';
+    drawUploadedPhoto();
+  } else if (mode === 'camera') {
+    video.hidden = false;
+    canvas.hidden = true;
+    status.textContent = t('camStarting');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      await setFeedMode('demo');
+      status.textContent = t('camUnavailable');
+      return;
+    }
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      video.srcObject = mediaStream;
+      await video.play();
+      status.textContent = '';
+    } catch {
+      await setFeedMode('demo');
+      status.textContent = t('camUnavailable');
+    }
+  }
+  updateModeButtons();
+}
+
+function updateModeButtons() {
+  el('modeToggleBtn').textContent = feedMode === 'camera' ? t('modeDemo') : t('modeCamera');
+  el('fillLightBtn').textContent = fillLightOn ? t('fillLightOn') : t('fillLight');
+  el('fillLightBtn').classList.toggle('is-on', fillLightOn);
+  el('redMaskBtn').classList.toggle('is-on', prefs.redMaskOn);
+  el('stripToggleBtn').classList.toggle('is-on', prefs.stripOn);
+  el('glareBtn').classList.toggle('is-on', demoGlare);
+}
+
+// Overlay (previous-period crop strip + red 0.1 digit mask)
+function renderOverlay() {
+  const room = activeRoom();
+  const intDigits = room?.intDigits || 5;
+  const hasRed = room?.hasRedDecimal !== false;
+  const showMask = hasRed && prefs.redMaskOn;
+
+  const ticks = el('digitTicks');
+  ticks.replaceChildren();
+  for (let i = 0; i < intDigits; i++) ticks.append(document.createElement('span'));
+  const redMask = el('redMask');
+  redMask.hidden = !showMask;
+  if (showMask) {
+    redMask.style.flex = `0 0 ${100 / (intDigits + 1)}%`;
+  }
+
+  const prev = previousRecord();
+  const overlay = el('prevStripOverlay');
+  if (prefs.stripOn && prev?.stripDataUrl) {
+    el('prevStripImg').src = prev.stripDataUrl;
+    el('prevStripLabel').textContent = `${t('prevLabel')} ${prev.date || ''} · ${prev.readingStr} ${room?.unit || ''}`;
+    overlay.style.opacity = String(prefs.stripOpacity);
+    overlay.hidden = false;
+  } else if (prefs.stripOn && !prev && room) {
+    overlay.hidden = true;
+    if (feedMode === 'camera') el('feedStatus').textContent = t('baselinePrompt');
+  } else {
+    overlay.hidden = true;
+  }
+}
+
+// Room selection & meta sync
+function renderRoomsSelect() {
+  const sel = el('roomSelect');
+  sel.replaceChildren();
+  for (const r of rooms) {
+    const opt = new Option(`${r.name}`, r.id);
+    sel.add(opt);
+  }
+  const room = activeRoom();
+  if (room) {
+    sel.value = room.id;
+    el('roomMeta').textContent = `${meterLabelOf(room.type)} · ${room.currency} ${MeterCore.formatReading(room.rate)}/${room.unit}`;
+  } else {
+    el('roomMeta').textContent = '';
+  }
+}
+
+async function selectRoom(roomId) {
+  activeRoomId = roomId;
+  prefs.lastRoomId = roomId;
+  savePrefs();
+  loadedHistoricalPair = null;
+  capturedStripDataUrl = '';
+  activeReadings = await MeterDB.listReadings(roomId);
+
+  const room = activeRoom();
+  if (room) {
+    el('rateInput').value = String(room.rate);
+    el('cardNote').value = room.note || '';
+    const latest = activeReadings[0];
+    if (latest) {
+      // Pre-set demo meter reading slightly ahead of last saved reading so one tap tests cleanly
+      demoReading = Math.round((latest.readingVal + 154.7) * 10) / 10;
+      el('currentReading').value = '';
+    } else {
+      demoReading = 1234.5;
+      el('currentReading').value = '';
+    }
+  }
+  el('readingDate').value = MeterCore.todayISO();
+  el('meterResetCheck').checked = false;
+
+  renderRoomsSelect();
+  renderOverlay();
+  if (feedMode === 'demo') startDemoLoop();
+  await updateCalcAndCard();
+}
+
+// Extract exact alignment-box strip from camera video or stage canvas
+function captureAlignStrip() {
+  const srcW = feedMode === 'camera' ? el('cameraVideo').videoWidth : el('stageCanvas').width;
+  const srcH = feedMode === 'camera' ? el('cameraVideo').videoHeight : el('stageCanvas').height;
+  if (!srcW || !srcH) return '';
+
+  // Match .viewfinder aspect-ratio (4/3 object-fit:cover) and .align-box (left:13%, right:13%, top:35.5%, height:23%)
+  const vr = 4 / 3;
+  const ir = srcW / srcH;
+  let cropX = 0, cropY = 0, cropW = srcW, cropH = srcH;
+  if (ir > vr) {
+    cropW = srcH * vr;
+    cropX = (srcW - cropW) / 2;
+  } else {
+    cropH = srcW / vr;
+    cropY = (srcH - cropH) / 2;
+  }
+  const sx = cropX + cropW * 0.13;
+  const sy = cropY + cropH * 0.355;
+  const sw = cropW * 0.74;
+  const sh = cropH * 0.23;
+
+  const out = document.createElement('canvas');
+  out.width = 760;
+  out.height = Math.round(760 * (sh / sw));
+  const ctx = out.getContext('2d');
+  const sourceEl = feedMode === 'camera' ? el('cameraVideo') : el('stageCanvas');
+  ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, out.width, out.height);
+  return out.toDataURL('image/jpeg', 0.82);
+}
+
+// Build current card payload
+function currentCardPayload() {
+  const room = activeRoom();
+  if (!room) return null;
+  const prev = previousRecord();
+  const currRaw = el('currentReading').value.trim();
+  const rateVal = Number(el('rateInput').value);
+  const meterReset = el('meterResetCheck').checked;
+  const calc = currRaw
+    ? MeterCore.computeBill({
+        prevReading: prev?.readingStr ?? '',
+        currReading: currRaw,
+        rate: Number.isFinite(rateVal) ? rateVal : room.rate,
+        rounding: room.rounding,
+        meterReset
+      })
+    : { valid: false, reason: 'empty' };
+
+  return {
+    room,
+    calc,
+    payload: {
+      roomName: room.name,
+      meterType: room.type,
+      meterLabel: meterLabelOf(room.type),
+      unit: room.unit,
+      currency: room.currency,
+      intDigits: room.intDigits || 5,
+      redMaskOn: room.hasRedDecimal !== false && prefs.redMaskOn,
+      rounding: room.rounding || 'round',
+      rate: Number.isFinite(rateVal) && rateVal >= 0 ? rateVal : room.rate,
+      prevDate: prev?.date || '',
+      prevReadingStr: prev?.readingStr || '',
+      prevStripDataUrl: prev?.stripDataUrl || '',
+      currDate: el('readingDate').value || MeterCore.todayISO(),
+      currReadingStr: calc.valid ? MeterCore.formatReading(calc.currValue) : currRaw,
+      currStripDataUrl: loadedHistoricalPair ? loadedHistoricalPair.stripDataUrl : capturedStripDataUrl,
+      usage: calc.valid ? calc.usage : null,
+      amount: calc.valid ? calc.amount : null,
+      meterReset: calc.valid ? Boolean(calc.meterReset) : meterReset,
+      note: el('cardNote').value || ''
+    }
+  };
+}
+
+async function updateCalcAndCard() {
+  const state = currentCardPayload();
+  if (!state) return;
+  const { calc, payload, room } = state;
+
+  el('prevReadingHint').textContent = payload.prevReadingStr
+    ? `(${t('prevLabel')}: ${payload.prevReadingStr} ${room.unit})`
+    : `(${t('baselineShort')})`;
+
+  const warn = el('readingWarning');
+  const prevParsed = payload.prevReadingStr ? MeterCore.parseReading(payload.prevReadingStr) : null;
+  const currParsed = MeterCore.parseReading(el('currentReading').value.trim());
+  const isLower = Boolean(prevParsed && currParsed && currParsed.scaled < prevParsed.scaled);
+  const resetChecked = el('meterResetCheck').checked;
+  warn.hidden = !(isLower || resetChecked);
+  const warnText = warn.querySelector('p');
+  if (warnText) warnText.hidden = !isLower || resetChecked;
+
+  if (calc.valid && !calc.isBaseline) {
+    el('usageOut').textContent = `${MeterCore.formatReading(calc.usage)} ${room.unit}`;
+    el('amountOut').textContent = MeterCore.formatAmount(calc.amount, room.currency, room.rounding);
+  } else if (calc.valid && calc.isBaseline) {
+    el('usageOut').textContent = t('baselineShort');
+    el('amountOut').textContent = '—';
+  } else {
+    el('usageOut').textContent = '—';
+    el('amountOut').textContent = '—';
+  }
+
+  const token = ++cardRenderToken;
+  const labels = {
+    prevTag: t('prevLabel'),
+    currTag: t('currLabel'),
+    usageTag: t('usageLabel'),
+    rateTag: t('rate'),
+    totalTag: t('totalLabel'),
+    noteTag: t('noteCardLabel'),
+    baselineTag: t('baselineTag'),
+    baselineShort: t('baselineShort'),
+    baselineHint: t('baselineHint'),
+    noPhoto: t('noPhoto'),
+    verifyHint: t('verifyHint'),
+    brandTag: 'MeterPair',
+    localTag: t('localTag'),
+    resetBadge: t('resetBadge')
+  };
+  const offscreen = document.createElement('canvas');
+  await MeterCore.renderEvidenceCard(offscreen, payload, labels);
+  if (token !== cardRenderToken) return;
+  const target = el('cardCanvas');
+  target.width = offscreen.width;
+  target.height = offscreen.height;
+  const tctx = target.getContext('2d');
+  tctx.clearRect(0, 0, target.width, target.height);
+  tctx.drawImage(offscreen, 0, 0);
+}
+
+// Primary shutter action
+el('captureBtn').onclick = async () => {
+  const strip = captureAlignStrip();
+  if (!strip) {
+    showToast(t('captureFirst'));
+    return;
+  }
+  loadedHistoricalPair = null;
+  capturedStripDataUrl = strip;
+
+  // In Demo mode, auto-fill the reading matching the simulated meter dial for effortless 1-tap verification!
+  if (feedMode === 'demo') {
+    el('currentReading').value = MeterCore.formatReading(demoReading, activeRoom()?.hasRedDecimal === false ? 0 : 1);
+  }
+  el('readingDate').value = MeterCore.todayISO();
+  el('appRoot').classList.add('show-card');
+  await updateCalcAndCard();
+  if (matchMedia('(max-width: 919px)').matches) el('currentReading').focus({ preventScroll: false });
+};
+
+el('jumpCardBtn').onclick = () => {
+  el('appRoot').classList.add('show-card');
+  updateCalcAndCard();
+};
+el('backToCamBtn').onclick = () => {
+  el('appRoot').classList.remove('show-card');
+};
+
+// White-frame screen fill light (+ opportunistic Android hardware torch)
+async function toggleFillLight() {
+  fillLightOn = !fillLightOn;
+  document.body.classList.toggle('fill-light-on', fillLightOn);
+  if (mediaStream) {
+    const track = mediaStream.getVideoTracks()[0];
+    if (track?.getCapabilities && track.applyConstraints) {
+      try {
+        const caps = track.getCapabilities();
+        if (caps.torch) await track.applyConstraints({ advanced: [{ torch: fillLightOn }] });
+      } catch {}
+    }
+  }
+  updateModeButtons();
+}
+el('fillLightBtn').onclick = toggleFillLight;
+
+// Mode toggles
+el('modeToggleBtn').onclick = () => setFeedMode(feedMode === 'camera' ? 'demo' : 'camera');
+el('redMaskBtn').onclick = () => {
+  prefs.redMaskOn = !prefs.redMaskOn;
+  savePrefs();
+  updateModeButtons();
+  renderOverlay();
+  updateCalcAndCard();
+};
+el('stripToggleBtn').onclick = () => {
+  prefs.stripOn = !prefs.stripOn;
+  savePrefs();
+  updateModeButtons();
+  renderOverlay();
+};
+el('stripOpacity').oninput = e => {
+  prefs.stripOpacity = Number(e.target.value);
+  savePrefs();
+  renderOverlay();
+};
+
+// Demo meter dial nudges
+function nudgeDemo(delta) {
+  demoReading = Math.max(0, Math.round((demoReading + delta) * 10) / 10);
+  if (feedMode === 'demo') startDemoLoop();
+}
+el('demoMinus1').onclick = () => nudgeDemo(-1);
+el('demoMinus01').onclick = () => nudgeDemo(-0.1);
+el('demoPlus01').onclick = () => nudgeDemo(0.1);
+el('demoPlus1').onclick = () => nudgeDemo(1);
+el('demoPlus12').onclick = () => nudgeDemo(12.3);
+el('glareBtn').onclick = () => {
+  demoGlare = !demoGlare;
+  updateModeButtons();
+  if (feedMode === 'demo') startDemoLoop();
+};
+
+// System Camera / Photo Upload fallback (solves iOS WebRTC flash limit)
+el('photoBtn').onclick = () => el('photoInput').click();
+el('photoInput').onchange = e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      uploadedImg = img;
+      photoZoom = 1;
+      photoPanX = 0;
+      photoPanY = 0;
+      el('photoZoom').value = '1';
+      setFeedMode('photo');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+el('photoZoom').oninput = e => {
+  photoZoom = Number(e.target.value);
+  drawUploadedPhoto();
+};
+el('photoResetBtn').onclick = () => {
+  photoZoom = 1;
+  photoPanX = 0;
+  photoPanY = 0;
+  el('photoZoom').value = '1';
+  drawUploadedPhoto();
+};
+
+// Drag-to-pan on uploaded photo
+const stageCanvas = el('stageCanvas');
+stageCanvas.addEventListener('pointerdown', e => {
+  if (feedMode !== 'photo' || !uploadedImg) return;
+  isDraggingPhoto = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  stageCanvas.setPointerCapture(e.pointerId);
+});
+stageCanvas.addEventListener('pointermove', e => {
+  if (!isDraggingPhoto || feedMode !== 'photo') return;
+  const rect = stageCanvas.getBoundingClientRect();
+  const scaleX = stageCanvas.width / (rect.width || 1);
+  const scaleY = stageCanvas.height / (rect.height || 1);
+  photoPanX += (e.clientX - dragStartX) * scaleX;
+  photoPanY += (e.clientY - dragStartY) * scaleY;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  drawUploadedPhoto();
+});
+const stopDrag = () => { isDraggingPhoto = false; };
+stageCanvas.addEventListener('pointerup', stopDrag);
+stageCanvas.addEventListener('pointercancel', stopDrag);
+
+// Live inputs update card
+el('roomSelect').onchange = e => selectRoom(e.target.value);
+el('readingDate').onchange = () => updateCalcAndCard();
+el('currentReading').oninput = () => updateCalcAndCard();
+el('rateInput').oninput = () => updateCalcAndCard();
+el('meterResetCheck').onchange = () => updateCalcAndCard();
+el('cardNote').oninput = () => updateCalcAndCard();
+
+// Card export helpers
+function cardFilename() {
+  const room = activeRoom();
+  const safeName = (room?.name || 'room').replace(/[^A-Za-z0-9\u4e00-\u9fff_-]+/g, '-').slice(0, 20);
+  const date = el('readingDate').value || MeterCore.todayISO();
+  return `meter-pair-${safeName}-${date}.png`;
+}
+function canvasToPngBlob() {
+  return new Promise(resolve => el('cardCanvas').toBlob(blob => resolve(blob), 'image/png'));
+}
+async function downloadCardPng() {
+  const blob = await canvasToPngBlob();
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = cardFilename();
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t('downloadedToast'));
+}
+
+el('saveRecordBtn').onclick = async () => {
+  const state = currentCardPayload();
+  if (!state) return;
+  if (!state.calc.valid) {
+    showToast(state.calc.reason === 'negative_usage' ? t('negWarning') : t('invalidReading'));
+    return;
+  }
+  const { room, calc, payload } = state;
+  // Save updated inline rate back to room if changed
+  if (Number.isFinite(payload.rate) && payload.rate !== room.rate) {
+    room.rate = payload.rate;
+    await MeterDB.putRoom(room);
+  }
+  const saved = await MeterDB.putReading({
+    roomId: room.id,
+    date: payload.currDate,
+    readingStr: payload.currReadingStr,
+    readingVal: calc.currValue,
+    prevReadingStr: payload.prevReadingStr,
+    prevDate: payload.prevDate,
+    prevStripDataUrl: payload.prevStripDataUrl,
+    usageVal: calc.usage ?? 0,
+    rate: payload.rate,
+    currency: payload.currency,
+    amount: calc.amount ?? 0,
+    meterReset: Boolean(calc.meterReset),
+    note: payload.note.trim(),
+    stripDataUrl: capturedStripDataUrl || payload.currStripDataUrl || ''
+  });
+  loadedHistoricalPair = saved;
+  capturedStripDataUrl = '';
+  activeReadings = await MeterDB.listReadings(room.id);
+  renderRoomsSelect();
+  renderOverlay();
+  await updateCalcAndCard();
+  showToast(t('savedToast'));
+};
+
+el('downloadCardBtn').onclick = downloadCardPng;
+
+el('shareCardBtn').onclick = async () => {
+  const blob = await canvasToPngBlob();
+  if (!blob) return;
+  const filename = cardFilename();
+  const state = currentCardPayload();
+  const text = state ? MeterCore.formatSummaryText(state.payload, {
+    prevTag: t('prevLabel'), currTag: t('currLabel'), usageTag: t('usageLabel'),
+    totalTag: t('totalLabel'), noteTag: t('noteCardLabel'), baselineTag: t('baselineTag'),
+    resetBadge: t('resetBadge'), brandTag: 'MeterPair', localTag: t('localTag')
+  }) : '';
+
+  try {
+    if (navigator.canShare && typeof File === 'function') {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'MeterPair', text });
+        return;
+      }
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+  }
+  // Fallback 1: Clipboard image write (desktop Chrome/Edge/Safari)
+  if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast(t('copyImgToast'));
+      return;
+    } catch {}
+  }
+  // Fallback 2: Download PNG
+  await downloadCardPng();
+  showToast(t('shareFallbackToast'));
+};
+
+el('copyTextBtn').onclick = async () => {
+  const state = currentCardPayload();
+  if (!state) return;
+  const text = MeterCore.formatSummaryText(state.payload, {
+    prevTag: t('prevLabel'), currTag: t('currLabel'), usageTag: t('usageLabel'),
+    totalTag: t('totalLabel'), noteTag: t('noteCardLabel'), baselineTag: t('baselineTag'),
+    resetBadge: t('resetBadge'), brandTag: 'MeterPair', localTag: t('localTag')
+  });
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(t('copiedToast'));
+  } catch {
+    prompt(t('copyText'), text);
+  }
+};
+
+// Manage Dialog (Rooms / Records / Backup)
+function switchTab(tab) {
+  const map = { rooms: ['tabRooms', 'paneRooms'], records: ['tabRecords', 'paneRecords'], backup: ['tabBackup', 'paneBackup'] };
+  for (const [key, [btnId, paneId]] of Object.entries(map)) {
+    const active = key === tab;
+    el(btnId).classList.toggle('is-active', active);
+    el(btnId).setAttribute('aria-selected', String(active));
+    el(paneId).hidden = !active;
+  }
+  if (tab === 'rooms') renderRoomsList();
+  if (tab === 'records') renderRecordsList();
+  if (tab === 'backup') updateStorageStatus();
+}
+
+function openManageDialog(tab = 'rooms', openNewRoom = false) {
+  switchTab(tab);
+  el('manageDialog').showModal();
+  if (openNewRoom) openRoomForm(null);
+  else el('roomForm').hidden = true;
+}
+
+el('manageBtn').onclick = () => openManageDialog('rooms');
+el('addRoomBtn').onclick = () => openManageDialog('rooms', true);
+el('closeManage').onclick = () => el('manageDialog').close();
+el('tabRooms').onclick = () => switchTab('rooms');
+el('tabRecords').onclick = () => switchTab('records');
+el('tabBackup').onclick = () => switchTab('backup');
+
+function openRoomForm(room) {
+  editingRoomId = room?.id || null;
+  el('roomFormTitle').textContent = room ? t('editRoom') : t('newRoom');
+  el('roomName').value = room?.name || '';
+  el('roomType').value = room?.type || 'electric';
+  el('roomIntDigits').value = String(room?.intDigits || 5);
+  el('roomCurrency').value = room?.currency || 'NT$';
+  el('roomRate').value = String(room?.rate ?? 5);
+  el('roomHasRed').checked = room ? room.hasRedDecimal !== false : true;
+  el('roomRounding').value = room?.rounding || 'round';
+  el('roomNoteInput').value = room?.note || '';
+  el('roomForm').hidden = false;
+  el('roomName').focus();
+}
+
+el('roomType').onchange = e => {
+  if (editingRoomId) return;
+  const p = MeterCore.METER_PRESETS[e.target.value];
+  if (p) {
+    el('roomIntDigits').value = String(p.intDigits);
+    el('roomRate').value = String(p.defaultRate);
+    el('roomHasRed').checked = p.hasRedDecimal;
+  }
+};
+el('newRoomBtn').onclick = () => openRoomForm(null);
+el('roomCancelBtn').onclick = () => { el('roomForm').hidden = true; };
+
+el('roomSaveBtn').onclick = async () => {
+  const name = el('roomName').value.trim();
+  if (!name) { el('roomName').focus(); return; }
+  const type = el('roomType').value;
+  const preset = MeterCore.METER_PRESETS[type] || MeterCore.METER_PRESETS.electric;
+  const rateVal = Number(el('roomRate').value);
+  const existing = editingRoomId ? rooms.find(r => r.id === editingRoomId) : null;
+  const saved = await MeterDB.putRoom({
+    ...(existing || {}),
+    id: editingRoomId || undefined,
+    name,
+    type,
+    unit: preset.unit,
+    currency: el('roomCurrency').value.trim() || 'NT$',
+    rate: Number.isFinite(rateVal) && rateVal >= 0 ? rateVal : preset.defaultRate,
+    intDigits: Number(el('roomIntDigits').value) || 5,
+    hasRedDecimal: el('roomHasRed').checked,
+    redMaskOn: el('roomHasRed').checked,
+    rounding: el('roomRounding').value === 'exact' ? 'exact' : 'round',
+    note: el('roomNoteInput').value.trim(),
+    isDemo: false
+  });
+  rooms = await MeterDB.listRooms();
+  el('roomForm').hidden = true;
+  await selectRoom(saved.id);
+  renderRoomsList();
+};
+
+function renderRoomsList() {
+  const ul = el('roomsList');
+  ul.replaceChildren();
+  for (const r of rooms) {
+    const li = document.createElement('li');
+    li.className = 'item-card';
+    const top = document.createElement('div');
+    top.className = 'item-card-top';
+    const title = document.createElement('span');
+    title.className = 'item-card-title';
+    title.textContent = r.name;
+    const meta = document.createElement('span');
+    meta.className = 'item-card-meta';
+    meta.textContent = `${meterLabelOf(r.type)} · ${r.currency} ${MeterCore.formatReading(r.rate)}/${r.unit}`;
+    top.append(title, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'item-card-actions';
+    const useBtn = document.createElement('button');
+    useBtn.type = 'button';
+    useBtn.className = r.id === activeRoomId ? 'btn-chip btn-toggle is-on' : 'btn-chip';
+    useBtn.textContent = t('use');
+    useBtn.onclick = async () => { await selectRoom(r.id); el('manageDialog').close(); };
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-chip';
+    editBtn.textContent = t('edit');
+    editBtn.onclick = () => openRoomForm(r);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-chip';
+    delBtn.textContent = t('delete');
+    delBtn.disabled = rooms.length <= 1;
+    delBtn.onclick = async () => {
+      if (!confirm(t('confirmDeleteRoom'))) return;
+      await MeterDB.deleteRoom(r.id);
+      rooms = await MeterDB.listRooms();
+      if (activeRoomId === r.id) await selectRoom(rooms[0]?.id || '');
+      else renderRoomsSelect();
+      renderRoomsList();
+    };
+    actions.append(useBtn, editBtn, delBtn);
+    li.append(top, actions);
+    ul.append(li);
+  }
+}
+
+function renderRecordsList() {
+  const room = activeRoom();
+  el('recordsRoomLabel').textContent = room ? `${room.name} · ${meterLabelOf(room.type)}` : '';
+  const ul = el('recordsList');
+  ul.replaceChildren();
+  if (!activeReadings.length) {
+    const empty = document.createElement('li');
+    empty.className = 'muted-label';
+    empty.textContent = t('emptyRecords');
+    ul.append(empty);
+    return;
+  }
+  for (const rec of activeReadings) {
+    const li = document.createElement('li');
+    li.className = 'item-card';
+    const top = document.createElement('div');
+    top.className = 'item-card-top';
+    const title = document.createElement('span');
+    title.className = 'item-card-title';
+    title.textContent = `${rec.date} · ${rec.readingStr} ${room?.unit || ''}`;
+    const meta = document.createElement('span');
+    meta.className = 'item-card-meta';
+    meta.textContent = rec.prevReadingStr
+      ? `${MeterCore.formatReading(rec.usageVal)} ${room?.unit || ''} · ${MeterCore.formatAmount(rec.amount, rec.currency, room?.rounding)}`
+      : t('baselineShort');
+    top.append(title, meta);
+    li.append(top);
+
+    if (rec.stripDataUrl) {
+      const img = document.createElement('img');
+      img.className = 'item-card-strip';
+      img.src = rec.stripDataUrl;
+      img.alt = rec.readingStr;
+      li.append(img);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'item-card-actions';
+    const loadBtn = document.createElement('button');
+    loadBtn.type = 'button';
+    loadBtn.className = 'btn-chip';
+    loadBtn.textContent = t('load');
+    loadBtn.onclick = async () => {
+      loadedHistoricalPair = rec;
+      capturedStripDataUrl = '';
+      el('readingDate').value = rec.date;
+      el('currentReading').value = rec.readingStr;
+      el('rateInput').value = String(rec.rate);
+      el('cardNote').value = rec.note || '';
+      el('meterResetCheck').checked = Boolean(rec.meterReset);
+      el('manageDialog').close();
+      el('appRoot').classList.add('show-card');
+      renderOverlay();
+      await updateCalcAndCard();
+    };
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-chip';
+    delBtn.textContent = t('delete');
+    delBtn.onclick = async () => {
+      const backupRec = { ...rec };
+      await MeterDB.deleteReading(rec.id);
+      if (loadedHistoricalPair?.id === rec.id) loadedHistoricalPair = null;
+      activeReadings = await MeterDB.listReadings(room.id);
+      renderRecordsList();
+      renderOverlay();
+      await updateCalcAndCard();
+      showToast(t('deletedUndo'), async () => {
+        await MeterDB.putReading(backupRec);
+        activeReadings = await MeterDB.listReadings(room.id);
+        renderOverlay();
+        await updateCalcAndCard();
+      });
+    };
+    actions.append(loadBtn, delBtn);
+    li.append(actions);
+    ul.append(li);
+  }
+}
+
+function updateStorageStatus() {
+  const m = MeterDB.getMode();
+  el('storageStatus').textContent = m === 'indexeddb' ? t('storageIdb') : m === 'localStorage' ? t('storageLs') : t('storageMem');
+}
+
+// JSON Export / Import Backup Package
+el('exportJsonBtn').onclick = async () => {
+  const pkg = await MeterDB.exportBackup();
+  const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `meter-pair-backup-${MeterCore.todayISO()}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+el('importJsonBtn').onclick = () => el('importJsonInput').click();
+el('importJsonInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const validated = MeterDB.validateBackup(parsed);
+    if (!validated.ok) throw Error(validated.error);
+    pendingImportData = validated;
+    el('importPreviewText').textContent = t('importPreview')
+      .replace('{rooms}', String(validated.rooms.length))
+      .replace('{readings}', String(validated.readings.length));
+    el('importPreviewBox').hidden = false;
+  } catch {
+    pendingImportData = null;
+    el('importPreviewBox').hidden = true;
+    showToast(t('importInvalid'));
+  }
+};
+
+async function runImport(strategy) {
+  if (!pendingImportData) return;
+  if (strategy === 'replace' && !confirm(t('confirmReplace'))) return;
+  const count = await MeterDB.importBackup(pendingImportData, strategy);
+  pendingImportData = null;
+  el('importPreviewBox').hidden = true;
+  rooms = await MeterDB.listRooms();
+  if (!rooms.some(r => r.id === activeRoomId)) activeRoomId = rooms[0]?.id || '';
+  await selectRoom(activeRoomId);
+  showToast(t('importDone')
+    .replace('{rooms}', String(count.rooms))
+    .replace('{readings}', String(count.readings)));
+}
+el('importMergeBtn').onclick = () => runImport('merge');
+el('importReplaceBtn').onclick = () => runImport('replace');
+
+// Help & Error banner controls
+el('help').onclick = () => el('helpDialog').showModal();
+el('errorReloadBtn').onclick = () => location.reload();
+el('errorDismissBtn').onclick = () => { el('errorBanner').hidden = true; };
+
+// Global keyboard shortcut: '?' opens Help when not typing in an input
+document.addEventListener('keydown', e => {
+  if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    if (!el('helpDialog').open) el('helpDialog').showModal();
+  }
+});
+
+// Clean up camera when leaving page
+window.addEventListener('pagehide', () => { stopDemoLoop(); stopCamera(); });
+
+// Boot
+async function boot() {
+  el('stripOpacity').value = String(prefs.stripOpacity);
+  translate();
+  await MeterDB.open();
+  rooms = await seedDemoIfEmpty();
+  const initialId = rooms.some(r => r.id === prefs.lastRoomId) ? prefs.lastRoomId : rooms[0].id;
+  await selectRoom(initialId);
+  // Start in Demo mode by default so desktop / headless / first-time visitors experience the full workflow immediately without blocking permission prompts!
+  await setFeedMode('demo');
+  updateStorageStatus();
+}
+boot();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'meter-pair-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.getElementById('helpDialog')?.querySelector('footer')?.prepend(link);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey === event.metaKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
