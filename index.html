@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="MeterPair — zero-OCR, 100% local dual-period utility meter comparison card generator. Overlay your last reading strip and 0.1 red-digit mask for dispute-free LINE billing proof.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MeterPair · 抄錶雙影帳">
+  <meta property="og:description" content="No unreliable OCR. Overlay last period's meter strip + 0.1 red-digit mask, snap, and generate a zero-dispute dual-period billing card 100% offline.">
+  <meta property="og:image" content="https://peterkuo.github.io/meter-pair/icons/app-512.png">
+  <title>MeterPair</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./db.js"></script>
+  <script defer src="./meter-core.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong.</span>
+    <button id="errorReloadBtn" type="button" data-text="reload">Reload</button>
+    <button id="errorDismissBtn" type="button" data-text="dismiss">Dismiss</button>
+  </div>
+
+  <main id="appRoot" class="workspace">
+    <header class="topbar">
+      <div class="brand-row">
+        <strong id="appTitle" data-text="appTitle">MeterPair</strong>
+        <span class="ver-line" dir="ltr"><small id="version">v001</small><small class="beta-tag"> · Beta</small><small class="author-tag"> by TaiOne</small></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="manageBtn" type="button" class="btn-soft" data-text="manage">Rooms &amp; Backup</button>
+        <button id="help" type="button" class="btn-icon" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="dual-layout">
+      <!-- STEP 1: Room Selection, Overlay Guide & Capture -->
+      <section id="stageCapture" class="panel capture-panel">
+        <div class="room-bar">
+          <select id="roomSelect" aria-label="Room"></select>
+          <button id="addRoomBtn" type="button" class="btn-soft btn-compact" data-text="addRoom">+ Add</button>
+          <span id="roomMeta" class="meta-pill" dir="ltr">kWh · NT$ 5</span>
+        </div>
+
+        <div id="viewfinderWrap" class="viewfinder-wrap">
+          <div class="viewfinder" id="viewfinder">
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <canvas id="stageCanvas" width="960" height="680"></canvas>
+
+            <!-- Previous-period reading strip overlay -->
+            <div id="prevStripOverlay" class="prev-strip-overlay" hidden>
+              <img id="prevStripImg" alt="">
+              <span id="prevStripLabel" class="strip-label"></span>
+            </div>
+
+            <!-- Deterministic alignment box + Taiwan 0.1 red-digit mask -->
+            <div id="alignBox" class="align-box" aria-hidden="true">
+              <div id="digitTicks" class="digit-ticks"></div>
+              <div id="redMask" class="red-mask"><span>0.1</span></div>
+            </div>
+
+            <div id="feedStatus" class="feed-status" role="status"></div>
+          </div>
+        </div>
+
+        <!-- Mode-specific interactive sub-bar -->
+        <div id="demoControls" class="sub-bar demo-bar" hidden>
+          <button id="demoMinus1" type="button" class="btn-chip">−1</button>
+          <button id="demoMinus01" type="button" class="btn-chip">−0.1</button>
+          <button id="demoPlus01" type="button" class="btn-chip">+0.1</button>
+          <button id="demoPlus1" type="button" class="btn-chip">+1</button>
+          <button id="demoPlus12" type="button" class="btn-chip">+12.3</button>
+          <button id="glareBtn" type="button" class="btn-chip btn-toggle" data-text="glare">Glare</button>
+        </div>
+
+        <div id="photoControls" class="sub-bar photo-bar" hidden>
+          <span data-text="photoHint" class="sub-hint">Drag photo to align digits inside the box.</span>
+          <input id="photoZoom" type="range" min="1" max="3.5" step="0.05" value="1" aria-label="Zoom">
+          <button id="photoResetBtn" type="button" class="btn-chip" data-text="photoReset">Reset</button>
+        </div>
+
+        <!-- Minimal overlay toggles -->
+        <div class="overlay-bar">
+          <button id="redMaskBtn" type="button" class="btn-chip btn-toggle is-on" data-text="redMask">0.1 mask</button>
+          <button id="stripToggleBtn" type="button" class="btn-chip btn-toggle is-on" data-text="stripOverlay">Last strip</button>
+          <label class="opacity-wrap" for="stripOpacity">
+            <input id="stripOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" aria-label="Overlay opacity">
+          </label>
+          <button id="modeToggleBtn" type="button" class="btn-chip" data-text="modeDemo">Demo meter</button>
+        </div>
+
+        <!-- Primary 1-thumb Shutter Row -->
+        <div class="shutter-bar">
+          <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+          <button id="photoBtn" type="button" class="btn-soft shutter-side" data-text="photoBtn">Camera / Photo</button>
+          <button id="captureBtn" type="button" class="btn-primary shutter-main" data-text="captureBtn">Capture</button>
+          <button id="fillLightBtn" type="button" class="btn-soft shutter-side" data-text="fillLight">Fill light</button>
+        </div>
+
+        <button id="jumpCardBtn" type="button" class="btn-link mobile-only" data-text="viewCard">View card</button>
+      </section>
+
+      <!-- STEP 2 & 3: Reading Entry, Auto Bill & Dual-Period LINE Evidence Card -->
+      <section id="stageCard" class="panel card-panel">
+        <div class="card-top-row">
+          <button id="backToCamBtn" type="button" class="btn-soft btn-compact mobile-only" data-text="backToCam">← Retake</button>
+          <div class="field inline-field">
+            <label for="readingDate" data-text="dateLabel">Date</label>
+            <input id="readingDate" type="date">
+          </div>
+        </div>
+
+        <div class="entry-grid">
+          <div class="field reading-field">
+            <label for="currentReading"><span data-text="readingInputLabel">Current reading</span> <small id="prevReadingHint" class="prev-hint" dir="ltr"></small></label>
+            <input id="currentReading" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0000.0" dir="ltr">
+          </div>
+          <div class="field rate-field">
+            <label for="rateInput" data-text="rate">Rate</label>
+            <input id="rateInput" type="number" inputmode="decimal" min="0" step="0.1" dir="ltr">
+          </div>
+        </div>
+
+        <div id="readingWarning" class="warn-box" role="alert" hidden>
+          <p data-text="negWarning">Current reading is lower than previous.</p>
+          <label class="check-row"><input id="meterResetCheck" type="checkbox"> <span data-text="meterReset">Meter replaced / reset from 0</span></label>
+        </div>
+
+        <div class="calc-strip" dir="ltr">
+          <div>
+            <small data-text="usageLabel">Usage</small>
+            <output id="usageOut">—</output>
+          </div>
+          <div class="calc-total">
+            <small data-text="totalLabel">Total</small>
+            <output id="amountOut">—</output>
+          </div>
+        </div>
+
+        <div class="field note-field">
+          <label for="cardNote" data-text="noteLabel">Note (optional)</label>
+          <input id="cardNote" type="text" maxlength="80" data-placeholder="notePlaceholder" placeholder="e.g. Dec rent electricity">
+        </div>
+
+        <div class="card-preview-box">
+          <canvas id="cardCanvas" width="1080" height="1080"></canvas>
+        </div>
+
+        <!-- R053: Collaboration/Result app — Share button sits directly on main card action bar -->
+        <div class="card-actions">
+          <button id="saveRecordBtn" type="button" class="btn-primary" data-text="saveRecord">Save record</button>
+          <button id="shareCardBtn" type="button" class="btn-accent-soft" data-text="shareCard">Share card</button>
+          <button id="downloadCardBtn" type="button" class="btn-soft" data-text="downloadCard">Download PNG</button>
+          <button id="copyTextBtn" type="button" class="btn-soft" data-text="copyText">Copy text</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Rooms, History & JSON Backup Dialog -->
+  <dialog id="manageDialog" class="app-dialog" aria-labelledby="manageTitle">
+    <div class="dialog-head">
+      <h2 id="manageTitle" data-text="manage">Rooms &amp; Backup</h2>
+      <button id="closeManage" type="button" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button id="tabRooms" type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-text="tabRooms">Rooms</button>
+      <button id="tabRecords" type="button" class="tab-btn" role="tab" aria-selected="false" data-text="tabRecords">History</button>
+      <button id="tabBackup" type="button" class="tab-btn" role="tab" aria-selected="false" data-text="tabBackup">Backup</button>
+    </div>
+
+    <div id="paneRooms" class="tab-pane">
+      <ul id="roomsList" class="item-list"></ul>
+      <button id="newRoomBtn" type="button" class="btn-primary full-btn" data-text="newRoom">New room / meter</button>
+      <div id="roomForm" class="room-form" hidden>
+        <h3 id="roomFormTitle" data-text="newRoom">New room / meter</h3>
+        <div class="field">
+          <label for="roomName" data-text="roomName">Room / Meter name</label>
+          <input id="roomName" type="text" maxlength="48" placeholder="301 · 電錶">
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="roomType" data-text="roomType">Meter type</label>
+            <select id="roomType">
+              <option value="electric" data-text="electric">Electric</option>
+              <option value="water" data-text="water">Water</option>
+              <option value="gas" data-text="gas">Gas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="roomIntDigits" data-text="intDigits">Integer digits</label>
+            <select id="roomIntDigits">
+              <option value="4">4</option>
+              <option value="5" selected>5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="roomCurrency" data-text="currency">Currency</label>
+            <input id="roomCurrency" type="text" maxlength="8" value="NT$" dir="ltr">
+          </div>
+          <div class="field">
+            <label for="roomRate" data-text="rate">Rate</label>
+            <input id="roomRate" type="number" min="0" step="0.1" value="5" dir="ltr">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <label class="check-row"><input id="roomHasRed" type="checkbox" checked> <span data-text="redDecimal">0.1 red decimal mask</span></label>
+          <div class="field">
+            <label for="roomRounding" data-text="rounding">Rounding</label>
+            <select id="roomRounding">
+              <option value="round" data-text="roundInt">Whole number</option>
+              <option value="exact" data-text="roundExact">Keep 0.1</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="roomNoteInput" data-text="defaultNote">Default note</label>
+          <input id="roomNoteInput" type="text" maxlength="80">
+        </div>
+        <div class="form-actions">
+          <button id="roomSaveBtn" type="button" class="btn-primary" data-text="save">Save</button>
+          <button id="roomCancelBtn" type="button" class="btn-soft" data-text="cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="paneRecords" class="tab-pane" hidden>
+      <p id="recordsRoomLabel" class="muted-label"></p>
+      <ul id="recordsList" class="item-list"></ul>
+    </div>
+
+    <div id="paneBackup" class="tab-pane" hidden>
+      <p id="storageStatus" class="muted-label"></p>
+      <div class="backup-actions">
+        <button id="exportJsonBtn" type="button" class="btn-primary full-btn" data-text="exportJson">Export JSON backup</button>
+        <input id="importJsonInput" type="file" accept="application/json,.json" hidden>
+        <button id="importJsonBtn" type="button" class="btn-soft full-btn" data-text="importJson">Import JSON backup</button>
+      </div>
+      <div id="importPreviewBox" class="warn-box" hidden>
+        <p id="importPreviewText"></p>
+        <div class="form-actions">
+          <button id="importMergeBtn" type="button" class="btn-primary" data-text="importMerge">Merge into existing</button>
+          <button id="importReplaceBtn" type="button" class="btn-danger" data-text="importReplace">Replace all data</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Standard Help Dialog (R034 bold segments + web:install + R042 footer link) -->
+  <dialog id="helpDialog" class="app-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="btn-icon" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-sections">
+      <h3 data-text="helpWhyTitle">Why no OCR?</h3>
+      <p data-rich="helpWhyBody"></p>
+      <h3 data-text="helpFlowTitle">3-second workflow</h3>
+      <p data-rich="helpFlowBody"></p>
+      <h3 data-text="helpLightTitle">Fill light &amp; iOS camera fallback</h3>
+      <p data-rich="helpLightBody"></p>
+      <h3 data-text="helpDataTitle">100% local privacy &amp; backup</h3>
+      <p data-rich="helpDataBody"></p>
+      <h3 data-text="helpVerifyTitle">Check before settling</h3>
+      <p data-rich="helpVerifyBody"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="meter-pair.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-links">
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps" id="otherAppsLink">See TaiOne’s other apps ↗</a>
+      </p>
+    </footer>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
