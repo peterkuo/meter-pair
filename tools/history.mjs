@@ -33,7 +33,7 @@ export function fixedHTML(html, version, license) {
   if (!/^v\d{3,}$/.test(version) || !html.includes("const RELEASE = '" + version + "';") ||
       !html.includes('<head>') || !html.includes('</body>') ||
       !license.trim() || !html.includes(license.trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;')) ||
-      /(?:href|src)\s*=/i.test(markupNoR042) ||
+      /(?:href|src)\s*=/i.test(String(markupNoR042).replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')) ||
       /serviceWorker|goatcounter|\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/i.test(html))
     throw Error('Review offline content and license before archiving ' + version);
 

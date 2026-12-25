@@ -717,7 +717,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; }
     <header class="topbar">
       <div class="brand-row">
         <strong id="appTitle" data-text="appTitle">MeterPair</strong>
-        <span class="ver-line" dir="ltr"><small id="version">v001</small><small class="beta-tag"> · Beta</small><small class="author-tag"> by TaiOne</small></span>
+        <span class="ver-line" dir="ltr"><small id="version">v001</small><small class="author-tag"> by TaiOne</small></span>
       </div>
       <div class="header-actions">
         <select id="language" aria-label="Language"></select>
@@ -966,6 +966,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; }
     <footer>
       <p data-text="author"></p>
       <p class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=meter-pair&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -997,7 +998,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1724,6 +1725,8 @@ function detectLanguage(preferences, language) {
   const primary = preferences?.[0] || language;
   return matchLanguage(primary) || 'en';
 }
+
+;(() => { const _fb = {"en":"Report issue / suggestion / wish","zh-TW":"回報問題／建議／敲碗","zh-CN":"反馈问题／建议／许愿","ja":"不具合報告・ご提案・リクエスト","ko":"문제 신고 / 제안 / 새 앱 요청","es":"Reportar problema / sugerencia / idea","pt":"Relatar problema / sugestão / ideia","fr":"Signaler un bug / suggestion / idée","de":"Problem melden / Vorschlag / Wunsch","it":"Segnala problema / suggerimento / idea","ru":"Сообщить о проблеме / идея / пожелание","tr":"Sorun bildir / öneri / yeni uygulama isteği","ar":"الإبلاغ عن مشكلة / اقتراح / أمنية","hi":"समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध","bn":"সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ","id":"Laporkan masalah / saran / ide aplikasi","vi":"Báo lỗi / góp ý / đề xuất ứng dụng","th":"แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"}; for (const [k, v] of Object.entries(messages)) { if (v && typeof v === 'object' && !v.feedback) v.feedback = _fb[k] || _fb.en || 'Report issue / suggestion / wish'; } })();
 
 if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
 </script>

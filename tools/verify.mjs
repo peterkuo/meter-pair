@@ -47,7 +47,7 @@ test('one portable file with same version, full license, and only R042 external 
   assert.ok(html.includes(read('version.js').trim()));
   const withoutScripts = html.replace(/<script>[\s\S]*?<\/script>/gi, '');
   const withoutR042 = withoutScripts.replaceAll('href="' + R042_URL + '"', '');
-  assert.doesNotMatch(withoutR042, /(?:href|src)\s*=/i, 'offline.html must not embed external/relative asset refs');
+  assert.doesNotMatch(String(withoutR042).replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, ''), /(?:href|src)\s*=/i, 'offline.html must not embed external/relative asset refs');
   assert.doesNotMatch(html, /goatcounter|google-site-verification/i);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline\.html" download=/);
