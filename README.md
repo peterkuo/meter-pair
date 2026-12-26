@@ -15,7 +15,7 @@ Automatic meter OCR frequently misreads digits under glass glare, dim utility cl
 ## Key features
 
 - **No camera needed to try**: includes an interactive **Demo meter** (electric, water, and gas roller styles with adjustable dials and simulated glare) right on load.
-- **iOS fill-light & native camera fallback**: iOS Safari blocks web pages from controlling the rear flash. Use **Fill light** for a pure white-frame screen glow, or **Camera / Photo** (`capture="environment"`) to shoot with the native system camera flash and drag/zoom the digits into the alignment box.
+- **iOS fill-light & native camera/photo fallback**: iOS Safari blocks web pages from controlling the rear flash. Use **Fill light** for a pure white-frame screen glow, or **Camera / Photo** to shoot with the native system camera or pick an existing photo from your library and drag/pinch-zoom the digits into the alignment box.
 - **Multi-room local storage & backup**: manage rooms/meters, rates, rounding, and history in **IndexedDB** (with automatic localStorage/memory fallback). Export or restore a full **JSON backup** package anytime.
 - **100% local privacy**: photos and readings never leave your device. No external APIs, accounts, CDNs, or uploads.
 

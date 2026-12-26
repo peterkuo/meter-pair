@@ -37,7 +37,7 @@
     <header class="topbar">
       <div class="brand-row">
         <strong id="appTitle" data-text="appTitle">MeterPair</strong>
-        <span class="ver-line" dir="ltr"><small id="version">v001</small><small class="author-tag"> by TaiOne</small></span>
+        <span class="ver-line" dir="ltr"><small id="version">v003</small><small class="author-tag"> by TaiOne</small></span>
       </div>
       <div class="header-actions">
         <select id="language" aria-label="Language"></select>
@@ -78,16 +78,12 @@
 
         <!-- Mode-specific interactive sub-bar -->
         <div id="demoControls" class="sub-bar demo-bar" hidden>
-          <button id="demoMinus1" type="button" class="btn-chip">−1</button>
-          <button id="demoMinus01" type="button" class="btn-chip">−0.1</button>
-          <button id="demoPlus01" type="button" class="btn-chip">+0.1</button>
-          <button id="demoPlus1" type="button" class="btn-chip">+1</button>
-          <button id="demoPlus12" type="button" class="btn-chip">+12.3</button>
+          <button id="demoNextBtn" type="button" class="btn-chip" data-text="demoNext">Try next reading</button>
           <button id="glareBtn" type="button" class="btn-chip btn-toggle" data-text="glare">Glare</button>
         </div>
 
         <div id="photoControls" class="sub-bar photo-bar" hidden>
-          <span data-text="photoHint" class="sub-hint">Drag photo to align digits inside the box.</span>
+          <span data-text="photoHint" class="sub-hint">Drag or pinch photo to align digits inside the box.</span>
           <input id="photoZoom" type="range" min="1" max="3.5" step="0.05" value="1" aria-label="Zoom">
           <button id="photoResetBtn" type="button" class="btn-chip" data-text="photoReset">Reset</button>
         </div>
@@ -96,15 +92,12 @@
         <div class="overlay-bar">
           <button id="redMaskBtn" type="button" class="btn-chip btn-toggle is-on" data-text="redMask">0.1 mask</button>
           <button id="stripToggleBtn" type="button" class="btn-chip btn-toggle is-on" data-text="stripOverlay">Last strip</button>
-          <label class="opacity-wrap" for="stripOpacity">
-            <input id="stripOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" aria-label="Overlay opacity">
-          </label>
           <button id="modeToggleBtn" type="button" class="btn-chip" data-text="modeDemo">Demo meter</button>
         </div>
 
         <!-- Primary 1-thumb Shutter Row -->
         <div class="shutter-bar">
-          <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+          <input id="photoInput" type="file" accept="image/*" hidden>
           <button id="photoBtn" type="button" class="btn-soft shutter-side" data-text="photoBtn">Camera / Photo</button>
           <button id="captureBtn" type="button" class="btn-primary shutter-main" data-text="captureBtn">Capture</button>
           <button id="fillLightBtn" type="button" class="btn-soft shutter-side" data-text="fillLight">Fill light</button>
@@ -155,16 +148,16 @@
           <input id="cardNote" type="text" maxlength="80" data-placeholder="notePlaceholder" placeholder="e.g. Dec rent electricity">
         </div>
 
-        <div class="card-preview-box">
+        <div id="cardPreviewBox" class="card-preview-box">
           <canvas id="cardCanvas" width="1080" height="1080"></canvas>
         </div>
 
-        <!-- R053: Collaboration/Result app — Share button sits directly on main card action bar -->
+        <!-- R053: Collaboration/Result app — Save & Share primary action directly on main card action bar -->
         <div class="card-actions">
-          <button id="saveRecordBtn" type="button" class="btn-primary" data-text="saveRecord">Save record</button>
-          <button id="shareCardBtn" type="button" class="btn-accent-soft" data-text="shareCard">Share card</button>
-          <button id="downloadCardBtn" type="button" class="btn-soft" data-text="downloadCard">Download PNG</button>
+          <button id="shareCardBtn" type="button" class="btn-primary card-action-primary" data-text="shareSaveCard">Save &amp; Share card</button>
+          <button id="saveRecordBtn" type="button" class="btn-accent-soft" data-text="saveRecord">Save only</button>
           <button id="copyTextBtn" type="button" class="btn-soft" data-text="copyText">Copy text</button>
+          <button id="downloadCardBtn" type="button" class="btn-soft" data-text="downloadCard">Download PNG</button>
         </div>
       </section>
     </div>
@@ -201,38 +194,43 @@
             </select>
           </div>
           <div class="field">
-            <label for="roomIntDigits" data-text="intDigits">Integer digits</label>
-            <select id="roomIntDigits">
-              <option value="4">4</option>
-              <option value="5" selected>5</option>
-              <option value="6">6</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="field">
-            <label for="roomCurrency" data-text="currency">Currency</label>
-            <input id="roomCurrency" type="text" maxlength="8" value="NT$" dir="ltr">
-          </div>
-          <div class="field">
             <label for="roomRate" data-text="rate">Rate</label>
             <input id="roomRate" type="number" min="0" step="0.1" value="5" dir="ltr">
           </div>
         </div>
-        <div class="form-row-2">
-          <label class="check-row"><input id="roomHasRed" type="checkbox" checked> <span data-text="redDecimal">0.1 red decimal mask</span></label>
-          <div class="field">
-            <label for="roomRounding" data-text="rounding">Rounding</label>
-            <select id="roomRounding">
-              <option value="round" data-text="roundInt">Whole number</option>
-              <option value="exact" data-text="roundExact">Keep 0.1</option>
-            </select>
+        <details id="roomAdvanced" class="room-advanced">
+          <summary data-text="advancedSettings">Advanced settings</summary>
+          <div class="room-advanced-body">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="roomIntDigits" data-text="intDigits">Integer digits</label>
+                <select id="roomIntDigits">
+                  <option value="4">4</option>
+                  <option value="5" selected>5</option>
+                  <option value="6">6</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="roomCurrency" data-text="currency">Currency</label>
+                <input id="roomCurrency" type="text" maxlength="8" value="NT$" dir="ltr">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <label class="check-row"><input id="roomHasRed" type="checkbox" checked> <span data-text="redDecimal">0.1 red decimal mask</span></label>
+              <div class="field">
+                <label for="roomRounding" data-text="rounding">Rounding</label>
+                <select id="roomRounding">
+                  <option value="round" data-text="roundInt">Whole number</option>
+                  <option value="exact" data-text="roundExact">Keep 0.1</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="roomNoteInput" data-text="defaultNote">Default note</label>
+              <input id="roomNoteInput" type="text" maxlength="80">
+            </div>
           </div>
-        </div>
-        <div class="field">
-          <label for="roomNoteInput" data-text="defaultNote">Default note</label>
-          <input id="roomNoteInput" type="text" maxlength="80">
-        </div>
+        </details>
         <div class="form-actions">
           <button id="roomSaveBtn" type="button" class="btn-primary" data-text="save">Save</button>
           <button id="roomCancelBtn" type="button" class="btn-soft" data-text="cancel">Cancel</button>
@@ -313,7 +311,7 @@
     </footer>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>

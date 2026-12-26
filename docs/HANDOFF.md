@@ -6,13 +6,13 @@
 - 來源授權：使用者批次啟動指令（30 人相機類 Web App 腦暴定案，S 級與 A 級共 11 款依序建置、`git & gh` 收尾）。
 - 裝置與情境：行動裝置優先（單手拍電／水／瓦斯錶、輸入度數、傳 LINE 對帳圖卡）；電腦保留完整互動示範電錶與照片上傳對齊流程。
 - R053 分享歸類：成果／對帳協作型，**分享圖卡** 置於主對帳卡操作列。
-- R042 署名與連結：頁首 `v001 · Beta by TaiOne`（純文字不可點），說明頁底部附 `查看 TaiOne 的其他應用程式 ↗` 指向 `https://peterkuo.github.io/webApps/`。
+- R042 署名與連結：頁首 `v003 by TaiOne`（純文字不可點），說明頁底部附 `查看 TaiOne 的其他應用程式 ↗` 指向 `https://peterkuo.github.io/webApps/` 與意見回饋箱連結。
 - 捷徑與多份安裝：本版支援多房號 IndexedDB 管理與 JSON 備份，暫不內建 Siri `.shortcut`；保留 PWA manifest 與主畫面安裝說明。
-- Beta 暫緩項目（轉正前可再細磨）：15 個非中英次要語系中部分長篇說明文目前安全 fallback 至英文（18 語系核心標題、按鈕、安裝與更新說明皆已在地化）；iOS／Android 實機相機與閃光燈／螢幕鍵盤實測待補。
+- 已於 `v002` 移除 Beta 標記正式轉正；`v003` 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 實戰修繕。
 
 ## 預覽編號與版號
 
-- `version.js`：`v001`（畫面顯示 `v001 · Beta`，`offline.html` 與快取同步為 `v001`）。
+- `version.js`：`v003`（`offline.html` 與快取同步為 `v003`）。
 
 ## 歷史版本
 
@@ -41,11 +41,16 @@ node tools/preview.mjs
 
 ## 專案狀態與驗收摘要
 
+- [x] `v003`（2026-12-26 評審修繕）：
+  - 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修復：
+    1. 整併「儲存並分享圖卡」為主 CTA（分享／下載有效讀數前自動靜默寫入 IndexedDB），追蹤 `savedRecordId` 覆寫當筆紀錄杜絕連點重複建檔；移除 `#photoInput` 的 `capture="environment"` 還原手機相簿選照能力。
+    2. 砍掉主畫面示範測試 6 連鈕（收斂為「換一組數字」＋「模擬反光」2 鈕並加示範外框提示）與主頁透明度滑桿；將 `#toast` 升級為 `popover="manual"` Top Layer（含 dialog fallback，R098）徹底解決刪除紀錄時復原按鈕被彈窗遮蔽問題，並為刪除房號補上完整 Undo（R099）；優化手機 `--top-gap` 與單行頁首（R100）。
+    3. 手機版 `#cardCanvas` 預設限高 `32dvh`（點擊可展開全圖）讓主操作列穩留首屏；補齊照片對齊雙指捏合縮放（pinch-to-zoom）；將 `#roomForm` 收斂為 3 欄＋`<details>` 進階設定；同步更新 18 語系鍵值與 `offline.html`。
+  - 測試驗收：`node --test tools/verify.mjs`（19/19 PASS）、`stability-lint.mjs meter-pair`（0 error, 0 warn）、`stability-smoke.mjs meter-pair`（5/5 gates PASS）。
+- [x] `v002`：轉正移除 Beta 標記並新增「？」說明頁意見回饋連結（`08861b4`）。
 - [x] `v001 · Beta` 核心功能實作完成（示範電錶、即時鏡頭、白框補光、系統相機備援、0.1 紅字遮罩、上期裁切條疊影、雙期圖卡合成、IndexedDB 多房號與 JSON 備份還原）
-- [x] `offline.html` 單檔建置與驗證通過（`tools/verify.mjs` 19/19、Edge 無頭 E2E 16/16、`file://` 離線單檔驗證通過、桌面 1280x800 與手機 390x844 無水平溢位與視覺截圖複檢）
-- [x] GitHub 儲存庫與正式發布：`https://github.com/peterkuo/meter-pair`（`main`，首版交付 commit `c675660cc5bd0f477cf2761e8fd5149e140aaee7`）
-- [x] GitHub Pages 部署：`https://peterkuo.github.io/meter-pair/`（Deployment ID `8838603118`，`status: built`，`public: true`，`https_enforced: true`）
-- [x] `webApps` 公開清單登記：第 83 筆（`app82`），`v147`（清單 commit `1e058fe` / 發布 commit `4254b8147eae41f934ac2fd2a2d4a00289f24060`，36/36 verify 通過，`data-version-file data-beta`）；已補建中英文介紹頁與 SVG 預覽卡
+- [x] GitHub 儲存庫與正式發布：`https://github.com/peterkuo/meter-pair`（`main`）
+- [x] GitHub Pages 部署：`https://peterkuo.github.io/meter-pair/`
+- [x] `webApps` 公開清單登記：第 83 筆（`app82`），新版號透過 `directory-queue` 排隊同步
 - [x] 本機 `webapp-kit/catalog.local` 已登記 `"meter-pair": "抄錶雙影帳"`
-- [ ] 待補實機／外網驗證：iPhone Safari / 主畫面安裝、Android Chrome 硬體 Torch、行動螢幕鍵盤遮擋捲動、LINE 直接傳圖；另因本機網路對 `*.github.io:443` 逾時，`curl`/Node 直連與 `webApps` `sitemap-sync`（`pending`）留待外網或重試 `webApps/tools/publish.mjs` 補驗
-- [ ] 待選配 CI：本機 `gh` 權杖目前未含 `workflow` 權限範圍，首版提交已略過 `.github/workflows/verify.yml`（不影響正式靜態站與 Pages 部署）；日後若有需要可授權 `workflow` 範圍後再補回。
+- [ ] 待補實機驗證：iPhone Safari / 主畫面安裝、Android Chrome 硬體 Torch、行動螢幕鍵盤遮擋捲動、LINE 直接傳圖。

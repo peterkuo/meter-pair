@@ -86,7 +86,8 @@ let dragStartY = 0;
 
 let capturedStripDataUrl = '';
 let loadedHistoricalPair = null; // when viewing a saved reading from History tab
-let hasUnsavedWork = () => Boolean(capturedStripDataUrl && !loadedHistoricalPair);
+let savedRecordId = null; // tracks active saved record id to prevent duplicate saves
+let hasUnsavedWork = () => Boolean(capturedStripDataUrl && !savedRecordId && !loadedHistoricalPair);
 let pendingImportData = null;
 let editingRoomId = null;
 let toastTimer = 0;
@@ -111,25 +112,52 @@ function previousRecord() {
   return activeReadings[0] || null;
 }
 
-// Toast with optional Undo
+// Toast with optional Undo — Top Layer popover="manual" + active <dialog> fallback so Undo is never obscured (R098)
+function syncToastHost() {
+  const toast = el('toast');
+  if (!toast || typeof toast.showPopover === 'function') return;
+  const openDialogs = [...document.querySelectorAll('dialog[open]')];
+  const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+  if (toast.parentElement !== host) host.append(toast);
+}
+function hideToast() {
+  const toast = el('toast');
+  if (!toast) return;
+  try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  toast.hidden = true;
+}
 function showToast(message, onUndo = null) {
   clearTimeout(toastTimer);
+  const toast = el('toast');
+  syncToastHost();
   el('toastText').textContent = message;
   undoHandler = onUndo;
   el('toastUndoBtn').hidden = !onUndo;
-  el('toast').hidden = false;
+  toast.hidden = false;
+  try {
+    if (typeof toast.showPopover === 'function') {
+      if (toast.matches(':popover-open')) toast.hidePopover();
+      toast.showPopover();
+    }
+  } catch {}
   toastTimer = setTimeout(() => {
-    el('toast').hidden = true;
+    hideToast();
     undoHandler = null;
-  }, onUndo ? 5000 : 2200);
+  }, onUndo ? 6000 : 2400);
 }
 el('toastUndoBtn').onclick = async () => {
   const fn = undoHandler;
   undoHandler = null;
   clearTimeout(toastTimer);
-  el('toast').hidden = true;
+  hideToast();
   if (fn) await fn();
 };
+for (const dlgId of ['manageDialog', 'helpDialog']) {
+  el(dlgId)?.addEventListener('close', () => {
+    const toast = el('toast');
+    if (toast && toast.parentElement !== document.body) document.body.append(toast);
+  });
+}
 
 // Translation
 function translate() {
@@ -147,7 +175,6 @@ function translate() {
   }
   el('closeManage').setAttribute('aria-label', pack.close);
   el('otherAppsLink').setAttribute('aria-label', pack.otherAppsLabel || pack.otherApps);
-  el('stripOpacity').setAttribute('aria-label', pack.stripOpacity);
   el('roomSelect').setAttribute('aria-label', pack.roomName);
 
   for (const node of document.querySelectorAll('[data-text]')) {
@@ -301,6 +328,7 @@ async function setFeedMode(mode) {
 
   el('demoControls').hidden = mode !== 'demo';
   el('photoControls').hidden = mode !== 'photo';
+  el('viewfinder').classList.toggle('is-demo', mode === 'demo');
   canvas.classList.toggle('is-draggable', mode === 'photo');
 
   if (mode === 'demo') {
@@ -368,7 +396,7 @@ function renderOverlay() {
   if (prefs.stripOn && prev?.stripDataUrl) {
     el('prevStripImg').src = prev.stripDataUrl;
     el('prevStripLabel').textContent = `${t('prevLabel')} ${prev.date || ''} · ${prev.readingStr} ${room?.unit || ''}`;
-    overlay.style.opacity = String(prefs.stripOpacity);
+    overlay.style.opacity = '0.88';
     overlay.hidden = false;
   } else if (prefs.stripOn && !prev && room) {
     overlay.hidden = true;
@@ -400,6 +428,7 @@ async function selectRoom(roomId) {
   prefs.lastRoomId = roomId;
   savePrefs();
   loadedHistoricalPair = null;
+  savedRecordId = null;
   capturedStripDataUrl = '';
   activeReadings = await MeterDB.listReadings(roomId);
 
@@ -567,6 +596,7 @@ el('captureBtn').onclick = async () => {
     return;
   }
   loadedHistoricalPair = null;
+  savedRecordId = null;
   capturedStripDataUrl = strip;
 
   // In Demo mode, auto-fill the reading matching the simulated meter dial for effortless 1-tap verification!
@@ -574,10 +604,17 @@ el('captureBtn').onclick = async () => {
     el('currentReading').value = MeterCore.formatReading(demoReading, activeRoom()?.hasRedDecimal === false ? 0 : 1);
   }
   el('readingDate').value = MeterCore.todayISO();
+  el('cardPreviewBox')?.classList.remove('is-expanded');
   el('appRoot').classList.add('show-card');
   await updateCalcAndCard();
   if (matchMedia('(max-width: 919px)').matches) el('currentReading').focus({ preventScroll: false });
 };
+
+el('cardPreviewBox')?.addEventListener('click', () => {
+  if (matchMedia('(max-width: 919px)').matches) {
+    el('cardPreviewBox').classList.toggle('is-expanded');
+  }
+});
 
 el('jumpCardBtn').onclick = () => {
   el('appRoot').classList.add('show-card');
@@ -619,22 +656,13 @@ el('stripToggleBtn').onclick = () => {
   updateModeButtons();
   renderOverlay();
 };
-el('stripOpacity').oninput = e => {
-  prefs.stripOpacity = Number(e.target.value);
-  savePrefs();
-  renderOverlay();
-};
 
-// Demo meter dial nudges
+// Demo meter quick sample step
 function nudgeDemo(delta) {
   demoReading = Math.max(0, Math.round((demoReading + delta) * 10) / 10);
   if (feedMode === 'demo') startDemoLoop();
 }
-el('demoMinus1').onclick = () => nudgeDemo(-1);
-el('demoMinus01').onclick = () => nudgeDemo(-0.1);
-el('demoPlus01').onclick = () => nudgeDemo(0.1);
-el('demoPlus1').onclick = () => nudgeDemo(1);
-el('demoPlus12').onclick = () => nudgeDemo(12.3);
+el('demoNextBtn').onclick = () => nudgeDemo(15.4);
 el('glareBtn').onclick = () => {
   demoGlare = !demoGlare;
   updateModeButtons();
@@ -674,17 +702,45 @@ el('photoResetBtn').onclick = () => {
   drawUploadedPhoto();
 };
 
-// Drag-to-pan on uploaded photo
+// Drag-to-pan + 2-finger pinch-to-zoom on uploaded photo
 const stageCanvas = el('stageCanvas');
+const activePointers = new Map();
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+
+function pointerDistance(p1, p2) {
+  return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+}
+
 stageCanvas.addEventListener('pointerdown', e => {
   if (feedMode !== 'photo' || !uploadedImg) return;
-  isDraggingPhoto = true;
-  dragStartX = e.clientX;
-  dragStartY = e.clientY;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   stageCanvas.setPointerCapture(e.pointerId);
+  if (activePointers.size === 1) {
+    isDraggingPhoto = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+  } else if (activePointers.size === 2) {
+    isDraggingPhoto = false;
+    const [p1, p2] = [...activePointers.values()];
+    pinchStartDist = pointerDistance(p1, p2) || 1;
+    pinchStartZoom = photoZoom;
+  }
 });
 stageCanvas.addEventListener('pointermove', e => {
-  if (!isDraggingPhoto || feedMode !== 'photo') return;
+  if (feedMode !== 'photo' || !activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (activePointers.size >= 2) {
+    const [p1, p2] = [...activePointers.values()];
+    const dist = pointerDistance(p1, p2);
+    if (pinchStartDist > 0) {
+      photoZoom = Math.min(3.5, Math.max(1, Math.round(pinchStartZoom * (dist / pinchStartDist) * 20) / 20));
+      el('photoZoom').value = String(photoZoom);
+      drawUploadedPhoto();
+    }
+    return;
+  }
+  if (!isDraggingPhoto) return;
   const rect = stageCanvas.getBoundingClientRect();
   const scaleX = stageCanvas.width / (rect.width || 1);
   const scaleY = stageCanvas.height / (rect.height || 1);
@@ -694,7 +750,17 @@ stageCanvas.addEventListener('pointermove', e => {
   dragStartY = e.clientY;
   drawUploadedPhoto();
 });
-const stopDrag = () => { isDraggingPhoto = false; };
+const stopDrag = e => {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size === 1) {
+    const [remaining] = [...activePointers.values()];
+    isDraggingPhoto = true;
+    dragStartX = remaining.x;
+    dragStartY = remaining.y;
+  } else {
+    isDraggingPhoto = false;
+  }
+};
 stageCanvas.addEventListener('pointerup', stopDrag);
 stageCanvas.addEventListener('pointercancel', stopDrag);
 
@@ -730,12 +796,12 @@ async function downloadCardPng() {
   showToast(t('downloadedToast'));
 }
 
-el('saveRecordBtn').onclick = async () => {
+async function saveCurrentRecord({ silent = false } = {}) {
   const state = currentCardPayload();
-  if (!state) return;
+  if (!state) return { ok: false };
   if (!state.calc.valid) {
-    showToast(state.calc.reason === 'negative_usage' ? t('negWarning') : t('invalidReading'));
-    return;
+    if (!silent) showToast(state.calc.reason === 'negative_usage' ? t('negWarning') : t('invalidReading'));
+    return { ok: false, reason: state.calc.reason };
   }
   const { room, calc, payload } = state;
   // Save updated inline rate back to room if changed
@@ -743,7 +809,9 @@ el('saveRecordBtn').onclick = async () => {
     room.rate = payload.rate;
     await MeterDB.putRoom(room);
   }
+  const isUpdate = Boolean(savedRecordId);
   const saved = await MeterDB.putReading({
+    ...(isUpdate ? { id: savedRecordId } : {}),
     roomId: room.id,
     date: payload.currDate,
     readingStr: payload.currReadingStr,
@@ -759,18 +827,27 @@ el('saveRecordBtn').onclick = async () => {
     note: payload.note.trim(),
     stripDataUrl: capturedStripDataUrl || payload.currStripDataUrl || ''
   });
+  savedRecordId = saved.id;
   loadedHistoricalPair = saved;
   capturedStripDataUrl = '';
   activeReadings = await MeterDB.listReadings(room.id);
   renderRoomsSelect();
   renderOverlay();
   await updateCalcAndCard();
-  showToast(t('savedToast'));
+  if (!silent) showToast(isUpdate ? t('savedUpdatedToast') : t('savedToast'));
+  return { ok: true, saved, isUpdate };
+}
+
+el('saveRecordBtn').onclick = () => saveCurrentRecord({ silent: false });
+
+el('downloadCardBtn').onclick = async () => {
+  await saveCurrentRecord({ silent: true });
+  await downloadCardPng();
 };
 
-el('downloadCardBtn').onclick = downloadCardPng;
-
 el('shareCardBtn').onclick = async () => {
+  // Auto-save valid reading first so next period's overlay strip is never lost
+  await saveCurrentRecord({ silent: true });
   const blob = await canvasToPngBlob();
   if (!blob) return;
   const filename = cardFilename();
@@ -860,6 +937,7 @@ function openRoomForm(room) {
   el('roomHasRed').checked = room ? room.hasRedDecimal !== false : true;
   el('roomRounding').value = room?.rounding || 'round';
   el('roomNoteInput').value = room?.note || '';
+  if (el('roomAdvanced')) el('roomAdvanced').open = false;
   el('roomForm').hidden = false;
   el('roomName').focus();
 }
@@ -941,11 +1019,22 @@ function renderRoomsList() {
     delBtn.disabled = rooms.length <= 1;
     delBtn.onclick = async () => {
       if (!confirm(t('confirmDeleteRoom'))) return;
+      const backupRoom = { ...r };
+      const backupReadings = (await MeterDB.listReadings(r.id)).map(rec => ({ ...rec }));
+      const wasActive = activeRoomId === r.id;
       await MeterDB.deleteRoom(r.id);
       rooms = await MeterDB.listRooms();
-      if (activeRoomId === r.id) await selectRoom(rooms[0]?.id || '');
+      if (wasActive) await selectRoom(rooms[0]?.id || '');
       else renderRoomsSelect();
       renderRoomsList();
+      showToast(t('roomDeletedUndo'), async () => {
+        await MeterDB.putRoom(backupRoom);
+        for (const rec of backupReadings) await MeterDB.putReading(rec);
+        rooms = await MeterDB.listRooms();
+        if (wasActive) await selectRoom(backupRoom.id);
+        else renderRoomsSelect();
+        renderRoomsList();
+      });
     };
     actions.append(useBtn, editBtn, delBtn);
     li.append(top, actions);
@@ -997,6 +1086,7 @@ function renderRecordsList() {
     loadBtn.textContent = t('load');
     loadBtn.onclick = async () => {
       loadedHistoricalPair = rec;
+      savedRecordId = rec.id;
       capturedStripDataUrl = '';
       el('readingDate').value = rec.date;
       el('currentReading').value = rec.readingStr;
@@ -1016,6 +1106,7 @@ function renderRecordsList() {
       const backupRec = { ...rec };
       await MeterDB.deleteReading(rec.id);
       if (loadedHistoricalPair?.id === rec.id) loadedHistoricalPair = null;
+      if (savedRecordId === rec.id) savedRecordId = null;
       activeReadings = await MeterDB.listReadings(room.id);
       renderRecordsList();
       renderOverlay();
@@ -1023,6 +1114,7 @@ function renderRecordsList() {
       showToast(t('deletedUndo'), async () => {
         await MeterDB.putReading(backupRec);
         activeReadings = await MeterDB.listReadings(room.id);
+        renderRecordsList();
         renderOverlay();
         await updateCalcAndCard();
       });
@@ -1108,7 +1200,6 @@ window.addEventListener('pagehide', () => { stopDemoLoop(); stopCamera(); });
 
 // Boot
 async function boot() {
-  el('stripOpacity').value = String(prefs.stripOpacity);
   translate();
   await MeterDB.open();
   rooms = await seedDemoIfEmpty();
