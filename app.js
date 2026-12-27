@@ -174,6 +174,8 @@ function translate() {
     if (node) node.setAttribute('aria-label', pack[id]);
   }
   el('closeManage').setAttribute('aria-label', pack.close);
+  if (el('closeCopyDialog')) el('closeCopyDialog').setAttribute('aria-label', pack.close);
+  if (el('closeConfirmReplace')) el('closeConfirmReplace').setAttribute('aria-label', pack.close);
   el('otherAppsLink').setAttribute('aria-label', pack.otherAppsLabel || pack.otherApps);
   el('roomSelect').setAttribute('aria-label', pack.roomName);
 
@@ -894,9 +896,23 @@ el('copyTextBtn').onclick = async () => {
     await navigator.clipboard.writeText(text);
     showToast(t('copiedToast'));
   } catch {
-    prompt(t('copyText'), text);
+    const dlg = el('copyDialog');
+    const ta = el('copyDialogText');
+    if (dlg && ta) {
+      ta.value = text;
+      if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+      else dlg.setAttribute('open', '');
+      ta.focus({ preventScroll: true });
+      ta.select();
+    }
   }
 };
+if (el('closeCopyDialog')) el('closeCopyDialog').onclick = () => el('copyDialog')?.close?.();
+if (el('copyDialog')) {
+  el('copyDialog').addEventListener('click', e => {
+    if (e.target === el('copyDialog')) el('copyDialog').close?.();
+  });
+}
 
 // Manage Dialog (Rooms / Records / Backup)
 function switchTab(tab) {
@@ -1018,7 +1034,6 @@ function renderRoomsList() {
     delBtn.textContent = t('delete');
     delBtn.disabled = rooms.length <= 1;
     delBtn.onclick = async () => {
-      if (!confirm(t('confirmDeleteRoom'))) return;
       const backupRoom = { ...r };
       const backupReadings = (await MeterDB.listReadings(r.id)).map(rec => ({ ...rec }));
       const wasActive = activeRoomId === r.id;
@@ -1166,9 +1181,8 @@ el('importJsonInput').onchange = async e => {
   }
 };
 
-async function runImport(strategy) {
+async function performImport(strategy) {
   if (!pendingImportData) return;
-  if (strategy === 'replace' && !confirm(t('confirmReplace'))) return;
   const count = await MeterDB.importBackup(pendingImportData, strategy);
   pendingImportData = null;
   el('importPreviewBox').hidden = true;
@@ -1179,8 +1193,32 @@ async function runImport(strategy) {
     .replace('{rooms}', String(count.rooms))
     .replace('{readings}', String(count.readings)));
 }
+function runImport(strategy) {
+  if (!pendingImportData) return;
+  if (strategy === 'replace') {
+    const dlg = el('confirmReplaceDialog');
+    if (dlg && typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+      return;
+    }
+  }
+  performImport(strategy);
+}
 el('importMergeBtn').onclick = () => runImport('merge');
 el('importReplaceBtn').onclick = () => runImport('replace');
+if (el('closeConfirmReplace')) el('closeConfirmReplace').onclick = () => el('confirmReplaceDialog')?.close?.();
+if (el('cancelReplaceBtn')) el('cancelReplaceBtn').onclick = () => el('confirmReplaceDialog')?.close?.();
+if (el('confirmReplaceOkBtn')) {
+  el('confirmReplaceOkBtn').onclick = () => {
+    el('confirmReplaceDialog')?.close?.();
+    performImport('replace');
+  };
+}
+if (el('confirmReplaceDialog')) {
+  el('confirmReplaceDialog').addEventListener('click', e => {
+    if (e.target === el('confirmReplaceDialog')) el('confirmReplaceDialog').close?.();
+  });
+}
 
 // Help & Error banner controls
 el('help').onclick = () => el('helpDialog').showModal();

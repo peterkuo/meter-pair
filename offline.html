@@ -43,7 +43,23 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; background: var(--bg); color: var(--ink); }
+
+.copy-dialog-text {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .88rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.confirm-dialog { width: min(92vw, 24rem); }
 
 body {
   min-height: 100vh;
@@ -1050,12 +1066,31 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 
+  <dialog id="copyDialog" class="app-dialog" aria-labelledby="copyDialogTitle">
+    <div class="dialog-head">
+      <h2 id="copyDialogTitle" data-text="copyText">Copy text</h2>
+      <button id="closeCopyDialog" type="button" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <textarea id="copyDialogText" class="copy-dialog-text" readonly rows="5" aria-labelledby="copyDialogTitle"></textarea>
+  </dialog>
+
+  <dialog id="confirmReplaceDialog" class="app-dialog confirm-dialog" aria-labelledby="confirmReplaceTitle">
+    <div class="dialog-head">
+      <h2 id="confirmReplaceTitle" data-text="confirmReplace">Replace all data?</h2>
+      <button id="closeConfirmReplace" type="button" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <div class="form-actions">
+      <button id="cancelReplaceBtn" type="button" class="btn-soft" data-text="cancel">Cancel</button>
+      <button id="confirmReplaceOkBtn" type="button" class="btn-danger" data-text="importReplace">Replace all data</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -2957,6 +2992,8 @@ function translate() {
     if (node) node.setAttribute('aria-label', pack[id]);
   }
   el('closeManage').setAttribute('aria-label', pack.close);
+  if (el('closeCopyDialog')) el('closeCopyDialog').setAttribute('aria-label', pack.close);
+  if (el('closeConfirmReplace')) el('closeConfirmReplace').setAttribute('aria-label', pack.close);
   el('otherAppsLink').setAttribute('aria-label', pack.otherAppsLabel || pack.otherApps);
   el('roomSelect').setAttribute('aria-label', pack.roomName);
 
@@ -3677,9 +3714,23 @@ el('copyTextBtn').onclick = async () => {
     await navigator.clipboard.writeText(text);
     showToast(t('copiedToast'));
   } catch {
-    prompt(t('copyText'), text);
+    const dlg = el('copyDialog');
+    const ta = el('copyDialogText');
+    if (dlg && ta) {
+      ta.value = text;
+      if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+      else dlg.setAttribute('open', '');
+      ta.focus({ preventScroll: true });
+      ta.select();
+    }
   }
 };
+if (el('closeCopyDialog')) el('closeCopyDialog').onclick = () => el('copyDialog')?.close?.();
+if (el('copyDialog')) {
+  el('copyDialog').addEventListener('click', e => {
+    if (e.target === el('copyDialog')) el('copyDialog').close?.();
+  });
+}
 
 // Manage Dialog (Rooms / Records / Backup)
 function switchTab(tab) {
@@ -3801,7 +3852,6 @@ function renderRoomsList() {
     delBtn.textContent = t('delete');
     delBtn.disabled = rooms.length <= 1;
     delBtn.onclick = async () => {
-      if (!confirm(t('confirmDeleteRoom'))) return;
       const backupRoom = { ...r };
       const backupReadings = (await MeterDB.listReadings(r.id)).map(rec => ({ ...rec }));
       const wasActive = activeRoomId === r.id;
@@ -3949,9 +3999,8 @@ el('importJsonInput').onchange = async e => {
   }
 };
 
-async function runImport(strategy) {
+async function performImport(strategy) {
   if (!pendingImportData) return;
-  if (strategy === 'replace' && !confirm(t('confirmReplace'))) return;
   const count = await MeterDB.importBackup(pendingImportData, strategy);
   pendingImportData = null;
   el('importPreviewBox').hidden = true;
@@ -3962,8 +4011,32 @@ async function runImport(strategy) {
     .replace('{rooms}', String(count.rooms))
     .replace('{readings}', String(count.readings)));
 }
+function runImport(strategy) {
+  if (!pendingImportData) return;
+  if (strategy === 'replace') {
+    const dlg = el('confirmReplaceDialog');
+    if (dlg && typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+      return;
+    }
+  }
+  performImport(strategy);
+}
 el('importMergeBtn').onclick = () => runImport('merge');
 el('importReplaceBtn').onclick = () => runImport('replace');
+if (el('closeConfirmReplace')) el('closeConfirmReplace').onclick = () => el('confirmReplaceDialog')?.close?.();
+if (el('cancelReplaceBtn')) el('cancelReplaceBtn').onclick = () => el('confirmReplaceDialog')?.close?.();
+if (el('confirmReplaceOkBtn')) {
+  el('confirmReplaceOkBtn').onclick = () => {
+    el('confirmReplaceDialog')?.close?.();
+    performImport('replace');
+  };
+}
+if (el('confirmReplaceDialog')) {
+  el('confirmReplaceDialog').addEventListener('click', e => {
+    if (e.target === el('confirmReplaceDialog')) el('confirmReplaceDialog').close?.();
+  });
+}
 
 // Help & Error banner controls
 el('help').onclick = () => el('helpDialog').showModal();

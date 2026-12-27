@@ -311,6 +311,25 @@
     </footer>
   </dialog>
 
+  <dialog id="copyDialog" class="app-dialog" aria-labelledby="copyDialogTitle">
+    <div class="dialog-head">
+      <h2 id="copyDialogTitle" data-text="copyText">Copy text</h2>
+      <button id="closeCopyDialog" type="button" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <textarea id="copyDialogText" class="copy-dialog-text" readonly rows="5" aria-labelledby="copyDialogTitle"></textarea>
+  </dialog>
+
+  <dialog id="confirmReplaceDialog" class="app-dialog confirm-dialog" aria-labelledby="confirmReplaceTitle">
+    <div class="dialog-head">
+      <h2 id="confirmReplaceTitle" data-text="confirmReplace">Replace all data?</h2>
+      <button id="closeConfirmReplace" type="button" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <div class="form-actions">
+      <button id="cancelReplaceBtn" type="button" class="btn-soft" data-text="cancel">Cancel</button>
+      <button id="confirmReplaceOkBtn" type="button" class="btn-danger" data-text="importReplace">Replace all data</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>

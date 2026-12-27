@@ -6,13 +6,13 @@
 - 來源授權：使用者批次啟動指令（30 人相機類 Web App 腦暴定案，S 級與 A 級共 11 款依序建置、`git & gh` 收尾）。
 - 裝置與情境：行動裝置優先（單手拍電／水／瓦斯錶、輸入度數、傳 LINE 對帳圖卡）；電腦保留完整互動示範電錶與照片上傳對齊流程。
 - R053 分享歸類：成果／對帳協作型，**分享圖卡** 置於主對帳卡操作列。
-- R042 署名與連結：頁首 `v003 by TaiOne`（純文字不可點），說明頁底部附 `查看 TaiOne 的其他應用程式 ↗` 指向 `https://peterkuo.github.io/webApps/` 與意見回饋箱連結。
+- R042 署名與連結：頁首 `v004 by TaiOne`（純文字不可點），說明頁底部附 `查看 TaiOne 的其他應用程式 ↗` 指向 `https://peterkuo.github.io/webApps/` 與意見回饋箱連結。
 - 捷徑與多份安裝：本版支援多房號 IndexedDB 管理與 JSON 備份，暫不內建 Siri `.shortcut`；保留 PWA manifest 與主畫面安裝說明。
 - 已於 `v002` 移除 Beta 標記正式轉正；`v003` 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 實戰修繕。
 
 ## 預覽編號與版號
 
-- `version.js`：`v003`（`offline.html` 與快取同步為 `v003`）。
+- `version.js`：`v004`（`offline.html` 與快取同步為 `v004`）。
 
 ## 歷史版本
 
@@ -41,6 +41,9 @@ node tools/preview.mjs
 
 ## 專案狀態與驗收摘要
 
+- [x] `v004`（2026-12-27 Wave 3 底線修繕）：
+  - `style.css` 補齊全域 `[hidden] { display: none !important; }`（R105/R143）；將複製文字降級 `prompt()` 改為內嵌 `#copyDialog`、覆蓋匯入 `confirm()` 改為內嵌 `#confirmReplaceDialog`（置於 `#helpDialog` 之後）、刪除房號 `confirm()` 改為直接刪除＋既有 Undo Toast（R099/R143）。
+  - 驗證：`node --test tools/verify.mjs` 19/19 PASS、`stability-lint` 0 error / 1 warn、`stability-smoke` 8/8 gates PASS。
 - [x] `v003`（2026-12-26 評審修繕）：
   - 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修復：
     1. 整併「儲存並分享圖卡」為主 CTA（分享／下載有效讀數前自動靜默寫入 IndexedDB），追蹤 `savedRecordId` 覆寫當筆紀錄杜絕連點重複建檔；移除 `#photoInput` 的 `capture="environment"` 還原手機相簿選照能力。
