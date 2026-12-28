@@ -798,7 +798,21 @@ async function downloadCardPng() {
   showToast(t('downloadedToast'));
 }
 
-async function saveCurrentRecord({ silent = false } = {}) {
+let billPending = false;
+async function saveCurrentRecord(options = {}) {
+  if (billPending) return { ok: false };
+  billPending = true;
+  try {
+    return await verifyAndSaveBill(options);
+  } catch {
+    showToast(t('checkFailed'));
+    return { ok: false };
+  } finally {
+    billPending = false;
+  }
+}
+
+async function verifyAndSaveBill({ silent = false, checkOnly = false } = {}) {
   const state = currentCardPayload();
   if (!state) return { ok: false };
   if (!state.calc.valid) {
@@ -806,13 +820,9 @@ async function saveCurrentRecord({ silent = false } = {}) {
     return { ok: false, reason: state.calc.reason };
   }
   const { room, calc, payload } = state;
-  // Save updated inline rate back to room if changed
-  if (Number.isFinite(payload.rate) && payload.rate !== room.rate) {
-    room.rate = payload.rate;
-    await MeterDB.putRoom(room);
-  }
   const isUpdate = Boolean(savedRecordId);
-  const saved = await MeterDB.putReading({
+  const expected = isUpdate ? loadedHistoricalPair : activeReadings[0];
+  const result = await MeterDB.checkBill(room, expected, {
     ...(isUpdate ? { id: savedRecordId } : {}),
     roomId: room.id,
     date: payload.currDate,
@@ -828,7 +838,25 @@ async function saveCurrentRecord({ silent = false } = {}) {
     meterReset: Boolean(calc.meterReset),
     note: payload.note.trim(),
     stripDataUrl: capturedStripDataUrl || payload.currStripDataUrl || ''
-  });
+  }, !checkOnly);
+  if (activeRoom() !== room || JSON.stringify(currentCardPayload()?.payload) !== JSON.stringify(payload)) {
+    showToast(t('checkFailed'));
+    return { ok: false };
+  }
+  if (!result.ok) {
+    if (!isUpdate && result.reason === 'changed' && result.sorted.length) {
+      activeReadings = result.sorted;
+      renderOverlay();
+      await updateCalcAndCard();
+      showToast(t('newReading'));
+    } else {
+      showToast(t(result.reason === 'date' ? 'checkDate' : 'checkFailed'));
+    }
+    return result;
+  }
+  if (checkOnly) return result;
+  const { saved } = result;
+  if (result.updated) Object.assign(room, result.updated);
   savedRecordId = saved.id;
   loadedHistoricalPair = saved;
   capturedStripDataUrl = '';
@@ -843,13 +871,13 @@ async function saveCurrentRecord({ silent = false } = {}) {
 el('saveRecordBtn').onclick = () => saveCurrentRecord({ silent: false });
 
 el('downloadCardBtn').onclick = async () => {
-  await saveCurrentRecord({ silent: true });
+  if (!(await saveCurrentRecord({ silent: true })).ok) return;
   await downloadCardPng();
 };
 
 el('shareCardBtn').onclick = async () => {
   // Auto-save valid reading first so next period's overlay strip is never lost
-  await saveCurrentRecord({ silent: true });
+  if (!(await saveCurrentRecord({ silent: true })).ok) return;
   const blob = await canvasToPngBlob();
   if (!blob) return;
   const filename = cardFilename();
@@ -885,6 +913,7 @@ el('shareCardBtn').onclick = async () => {
 };
 
 el('copyTextBtn').onclick = async () => {
+  if (!(await saveCurrentRecord({ checkOnly: true })).ok) return;
   const state = currentCardPayload();
   if (!state) return;
   const text = MeterCore.formatSummaryText(state.payload, {

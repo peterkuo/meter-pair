@@ -100,6 +100,9 @@ const baseMessages = {
     "backToCam": "← Retake",
     "savedToast": "Saved. This strip becomes next period’s guide.",
     "savedUpdatedToast": "Record updated.",
+    "newReading": "Another tab changed the last reading. Check the recalculated bill and try again.",
+    "checkDate": "Check the reading date and the latest bill in History before proceeding.",
+    "checkFailed": "Could not verify this bill. Check History and reopen the room before trying again.",
     "copiedToast": "Copied to clipboard.",
     "copyImgToast": "Saved & card image copied.",
     "downloadedToast": "Saved & PNG card downloaded.",
@@ -242,6 +245,9 @@ const baseMessages = {
     "backToCam": "← 重拍對齊",
     "savedToast": "已保存，本條照片將作為下期疊影基準。",
     "savedUpdatedToast": "已更新本筆抄錶紀錄。",
+    "newReading": "其他分頁已更新上期讀數。請核對重算金額，再操作一次。",
+    "checkDate": "請先核對日期及最新一期紀錄，避免重複計費。",
+    "checkFailed": "無法核對這筆帳。請先查看歷史並重新開啟房間。",
     "copiedToast": "已複製文字明細。",
     "copyImgToast": "已儲存並複製圖卡，可直接貼到 LINE。",
     "downloadedToast": "已儲存並下載雙期對帳圖卡 PNG。",
@@ -287,6 +293,9 @@ const baseMessages = {
     "helpVerifyBody": "出帳前請務必 **核對紅字小數點、單價與總金額**，本工具僅供本機紀錄與對帳圖卡合成。"
   },
   "zh-CN": {
+    "newReading": "上期读数已变更。请核对重算金额后重试。",
+    "checkDate": "请核对日期和最新账单，避免重复计费。",
+    "checkFailed": "无法核对账单。请查看历史并重新打开房间。",
     "name": "简体中文",
     "appTitle": "抄表双影账",
     "pastTitle": "历史版本",
@@ -433,6 +442,9 @@ const baseMessages = {
 // Concise, natural localized core labels for the other 15 languages (inherit English for long rare strings cleanly).
 const extraLocales = {
   "ja": {
+    "newReading": "前回の指示値が変わりました。再計算した金額を確認して再試行してください。",
+    "checkDate": "日付と最新の請求記録を確認してください。",
+    "checkFailed": "請求を確認できません。履歴を確認し、部屋を開き直してください。",
     "name": "日本語", "appTitle": "検針ペア帳", "pastTitle": "バージョン履歴", "pastCurrent": "現在のバージョン",
     "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
     "openPast": "開く", "savePast": "ダウンロード", "pastAll": "すべてのバージョンを表示",
@@ -455,6 +467,9 @@ const extraLocales = {
     "modeCamera": "カメラ", "modeDemo": "デモ", "photoBtn": "写真／カメラ", "redMask": "0.1赤枠", "stripOverlay": "前回帯"
   },
   "ko": {
+    "newReading": "이전 검침값이 바뀌었습니다. 다시 계산한 금액을 확인하고 재시도하세요.",
+    "checkDate": "날짜와 최근 청구 내역을 확인하세요.",
+    "checkFailed": "청구를 확인할 수 없습니다. 기록을 확인하고 방을 다시 여세요.",
     "name": "한국어", "appTitle": "계량기 비교장", "pastTitle": "버전 기록", "pastCurrent": "현재 버전",
     "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장됩니다.",
     "openPast": "열기", "savePast": "다운로드", "pastAll": "모든 버전 표시",
@@ -476,6 +491,9 @@ const extraLocales = {
     "prevLabel": "이전", "currLabel": "현재", "usageLabel": "사용량", "totalLabel": "합계"
   },
   "es": {
+    "newReading": "Cambió la lectura anterior. Revisa el nuevo importe y vuelve a intentarlo.",
+    "checkDate": "Revisa la fecha y la última factura.",
+    "checkFailed": "No se pudo verificar la factura. Revisa el historial y vuelve a abrir la habitación.",
     "name": "Español", "appTitle": "MeterPair · Lecturas", "pastTitle": "Historial de versiones", "pastCurrent": "Versión actual",
     "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML.",
     "openPast": "Abrir", "savePast": "Descargar", "pastAll": "Ver todas", "pastLoading": "Cargando…",
@@ -495,6 +513,9 @@ const extraLocales = {
     "prevLabel": "Anterior", "currLabel": "Actual", "usageLabel": "Consumo", "totalLabel": "Total"
   },
   "pt": {
+    "newReading": "A leitura anterior mudou. Confira o novo valor e tente novamente.",
+    "checkDate": "Verifique a data e a última conta.",
+    "checkFailed": "Não foi possível verificar a conta. Consulte o histórico e reabra o quarto.",
     "name": "Português", "appTitle": "MeterPair · Medidores", "pastTitle": "Histórico de versões", "pastCurrent": "Versão atual",
     "pastHint": "Abra uma versão fixa em outra aba ou baixe o arquivo HTML.",
     "openPast": "Abrir", "savePast": "Baixar", "pastAll": "Ver todas", "pastLoading": "Carregando…",
@@ -513,6 +534,9 @@ const extraLocales = {
     "prevLabel": "Anterior", "currLabel": "Atual", "usageLabel": "Uso", "totalLabel": "Total"
   },
   "fr": {
+    "newReading": "Le relevé précédent a changé. Vérifiez le nouveau montant et réessayez.",
+    "checkDate": "Vérifiez la date et la dernière facture.",
+    "checkFailed": "Vérification impossible. Consultez l’historique et rouvrez la pièce.",
     "name": "Français", "appTitle": "MeterPair · Relevés", "pastTitle": "Historique des versions", "pastCurrent": "Version actuelle",
     "pastHint": "Ouvrez une version fixe dans un nouvel onglet ou téléchargez le fichier HTML.",
     "openPast": "Ouvrir", "savePast": "Télécharger", "pastAll": "Tout afficher", "pastLoading": "Chargement…",
@@ -531,6 +555,9 @@ const extraLocales = {
     "prevLabel": "Précédent", "currLabel": "Actuel", "usageLabel": "Conso.", "totalLabel": "Total"
   },
   "de": {
+    "newReading": "Der vorige Zählerstand hat sich geändert. Neuen Betrag prüfen und erneut versuchen.",
+    "checkDate": "Datum und letzte Rechnung prüfen.",
+    "checkFailed": "Rechnung nicht prüfbar. Verlauf prüfen und Zimmer erneut öffnen.",
     "name": "Deutsch", "appTitle": "MeterPair · Zähler", "pastTitle": "Versionsverlauf", "pastCurrent": "Aktuelle Version",
     "pastHint": "Ältere Version in neuem Tab öffnen oder als HTML laden.",
     "openPast": "Öffnen", "savePast": "Laden", "pastAll": "Alle zeigen", "pastLoading": "Lädt…",
@@ -549,6 +576,9 @@ const extraLocales = {
     "prevLabel": "Vorherig", "currLabel": "Aktuell", "usageLabel": "Verbrauch", "totalLabel": "Gesamt"
   },
   "it": {
+    "newReading": "La lettura precedente è cambiata. Verifica il nuovo importo e riprova.",
+    "checkDate": "Controlla la data e l’ultima bolletta.",
+    "checkFailed": "Verifica non riuscita. Controlla la cronologia e riapri la stanza.",
     "name": "Italiano", "appTitle": "MeterPair · Letture", "pastTitle": "Cronologia versioni", "pastCurrent": "Versione attuale",
     "pastHint": "Apri una versione fissa o scarica il file HTML.",
     "openPast": "Apri", "savePast": "Scarica", "pastAll": "Mostra tutte", "pastLoading": "Caricamento…",
@@ -567,6 +597,9 @@ const extraLocales = {
     "prevLabel": "Precedente", "currLabel": "Attuale", "usageLabel": "Consumo", "totalLabel": "Totale"
   },
   "ru": {
+    "newReading": "Предыдущие показания изменились. Проверьте новую сумму и повторите попытку.",
+    "checkDate": "Проверьте дату и последний счёт.",
+    "checkFailed": "Не удалось проверить счёт. Проверьте историю и заново откройте комнату.",
     "name": "Русский", "appTitle": "Учёт счётчиков", "pastTitle": "История версий", "pastCurrent": "Текущая версия",
     "pastHint": "Откройте старую версию в новой вкладке или скачайте HTML.",
     "openPast": "Открыть", "savePast": "Скачать", "pastAll": "Все версии", "pastLoading": "Загрузка…",
@@ -585,6 +618,9 @@ const extraLocales = {
     "prevLabel": "Прошл.", "currLabel": "Текущ.", "usageLabel": "Расход", "totalLabel": "Итого"
   },
   "tr": {
+    "newReading": "Önceki sayaç değeri değişti. Yeni tutarı kontrol edip yeniden deneyin.",
+    "checkDate": "Tarihi ve son faturayı kontrol edin.",
+    "checkFailed": "Fatura doğrulanamadı. Geçmişi kontrol edip odayı yeniden açın.",
     "name": "Türkçe", "appTitle": "Sayaç Çifti", "pastTitle": "Sürüm geçmişi", "pastCurrent": "Geçerli sürüm",
     "pastHint": "Eski sürümü yeni sekmede açın veya HTML olarak indirin.",
     "openPast": "Aç", "savePast": "İndir", "pastAll": "Tüm sürümler", "pastLoading": "Yükleniyor…",
@@ -603,6 +639,9 @@ const extraLocales = {
     "prevLabel": "Önceki", "currLabel": "Güncel", "usageLabel": "Tüketim", "totalLabel": "Toplam"
   },
   "ar": {
+    "newReading": "تغيّرت القراءة السابقة. راجع المبلغ الجديد ثم أعد المحاولة.",
+    "checkDate": "تحقق من التاريخ وآخر فاتورة.",
+    "checkFailed": "تعذر التحقق من الفاتورة. راجع السجل وأعد فتح الغرفة.",
     "name": "العربية", "appTitle": "مقارنة العدادات", "pastTitle": "سجل الإصدارات", "pastCurrent": "الإصدار الحالي",
     "pastHint": "افتح إصدارًا سابقًا في علامة تبويب جديدة أو نزّل ملف HTML.",
     "openPast": "فتح", "savePast": "تنزيل", "pastAll": "عرض الكل", "pastLoading": "جارٍ التحميل…",
@@ -621,6 +660,9 @@ const extraLocales = {
     "prevLabel": "السابق", "currLabel": "الحالي", "usageLabel": "الاستهلاك", "totalLabel": "الإجمالي"
   },
   "hi": {
+    "newReading": "पिछली रीडिंग बदल गई है। नई राशि जाँचकर फिर कोशिश करें।",
+    "checkDate": "तारीख और पिछला बिल जाँचें।",
+    "checkFailed": "बिल की पुष्टि नहीं हो सकी। इतिहास जाँचें और कमरा फिर खोलें।",
     "name": "हिन्दी", "appTitle": "मीटर जोड़ी", "pastTitle": "संस्करण इतिहास", "pastCurrent": "मौजूदा संस्करण",
     "pastHint": "पुराना संस्करण नए टैब में खोलें या HTML डाउनलोड करें।",
     "openPast": "खोलें", "savePast": "डाउनलोड करें", "pastAll": "सभी दिखाएँ", "pastLoading": "लोड हो रहा है…",
@@ -639,6 +681,9 @@ const extraLocales = {
     "prevLabel": "पिछला", "currLabel": "वर्तमान", "usageLabel": "खपत", "totalLabel": "कुल"
   },
   "bn": {
+    "newReading": "আগের রিডিং বদলেছে। নতুন পরিমাণ দেখে আবার চেষ্টা করুন।",
+    "checkDate": "তারিখ ও সর্বশেষ বিল দেখুন।",
+    "checkFailed": "বিল যাচাই করা যায়নি। ইতিহাস দেখে ঘরটি আবার খুলুন।",
     "name": "বাংলা", "appTitle": "মিটার জোড়া", "pastTitle": "সংস্করণের ইতিহাস", "pastCurrent": "বর্তমান সংস্করণ",
     "pastHint": "পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ডাউনলোড করুন।",
     "openPast": "খুলুন", "savePast": "ডাউনলোড", "pastAll": "সব দেখুন", "pastLoading": "লোড হচ্ছে…",
@@ -657,6 +702,9 @@ const extraLocales = {
     "prevLabel": "আগের", "currLabel": "এখনকার", "usageLabel": "ব্যবহার", "totalLabel": "মোট"
   },
   "id": {
+    "newReading": "Angka meter sebelumnya berubah. Periksa jumlah baru dan coba lagi.",
+    "checkDate": "Periksa tanggal dan tagihan terakhir.",
+    "checkFailed": "Tagihan tidak dapat diverifikasi. Periksa riwayat dan buka kembali kamar.",
     "name": "Bahasa Indonesia", "appTitle": "Catat Meteran", "pastTitle": "Riwayat versi", "pastCurrent": "Versi saat ini",
     "pastHint": "Buka versi tetap di tab baru atau unduh HTML.",
     "openPast": "Buka", "savePast": "Unduh", "pastAll": "Semua versi", "pastLoading": "Memuat…",
@@ -675,6 +723,9 @@ const extraLocales = {
     "prevLabel": "Sebelumnya", "currLabel": "Saat ini", "usageLabel": "Pakai", "totalLabel": "Total"
   },
   "vi": {
+    "newReading": "Chỉ số trước đã thay đổi. Kiểm tra số tiền mới rồi thử lại.",
+    "checkDate": "Kiểm tra ngày và hóa đơn mới nhất.",
+    "checkFailed": "Không thể xác minh hóa đơn. Kiểm tra lịch sử và mở lại phòng.",
     "name": "Tiếng Việt", "appTitle": "So sánh đồng hồ", "pastTitle": "Lịch sử phiên bản", "pastCurrent": "Phiên bản hiện tại",
     "pastHint": "Mở phiên bản cũ trong thẻ mới hoặc tải HTML.",
     "openPast": "Mở", "savePast": "Tải xuống", "pastAll": "Hiện tất cả", "pastLoading": "Đang tải…",
@@ -693,6 +744,9 @@ const extraLocales = {
     "prevLabel": "Kỳ trước", "currLabel": "Kỳ này", "usageLabel": "Dùng", "totalLabel": "Tổng"
   },
   "th": {
+    "newReading": "ค่ามิเตอร์ครั้งก่อนเปลี่ยนไป โปรดตรวจสอบยอดใหม่แล้วลองอีกครั้ง",
+    "checkDate": "ตรวจสอบวันที่และบิลล่าสุด",
+    "checkFailed": "ตรวจสอบบิลไม่ได้ โปรดดูประวัติและเปิดห้องอีกครั้ง",
     "name": "ไทย", "appTitle": "เทียบมิเตอร์", "pastTitle": "ประวัติเวอร์ชัน", "pastCurrent": "เวอร์ชันปัจจุบัน",
     "pastHint": "เปิดเวอร์ชันเก่าในแท็บใหม่หรือดาวน์โหลดไฟล์ HTML",
     "openPast": "เปิด", "savePast": "ดาวน์โหลด", "pastAll": "แสดงทั้งหมด", "pastLoading": "กำลังโหลด…",

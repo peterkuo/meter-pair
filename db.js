@@ -174,6 +174,77 @@ const MeterDB = (() => {
     });
   }
 
+  // Compare the bill's original basis and commit in the same transaction.
+  // A separate listReadings() followed by putReading() races another tab.
+  async function checkBill(room, expected, draft, write) {
+    function decide(actualRoom, rows) {
+      if (!actualRoom || ['rate', 'currency', 'rounding', 'type', 'unit'].some(k => actualRoom[k] !== room[k])) {
+        return { ok: false, reason: 'room' };
+      }
+      const sorted = rows.filter(r => r.roomId === room.id).sort((a, b) =>
+        (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+      const base = draft.id ? sorted.find(r => r.id === draft.id) : sorted[0];
+      if ((draft.id && !base) || JSON.stringify(base || null) !== JSON.stringify(expected || null)) {
+        return { ok: false, reason: 'changed', sorted };
+      }
+      if (!draft.id && base && draft.date < base.date) return { ok: false, reason: 'date' };
+      const saved = { ...draft, id: draft.id || uid('rec'), createdAt: draft.id ? base.createdAt : new Date().toISOString() };
+      // Re-sharing an older bill must not rewrite its room rate or the chain.
+      if (draft.id && base !== sorted[0]) {
+        if (['readingStr', 'date', 'rate', 'amount', 'meterReset'].some(k => saved[k] !== base[k])) {
+          return { ok: false, reason: 'date' };
+        }
+        return { ok: true, saved: base, skip: true };
+      }
+      const updated = saved.rate !== actualRoom.rate
+        ? { ...actualRoom, rate: saved.rate, updatedAt: new Date().toISOString() } : null;
+      return { ok: true, saved, updated };
+    }
+
+    if (mode === 'indexeddb') {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(['rooms', 'readings'], write ? 'readwrite' : 'readonly');
+        const rooms = tx.objectStore('rooms');
+        const readings = tx.objectStore('readings');
+        const previous = rooms.get(room.id);
+        const list = readings.index('roomId').getAll(room.id);
+        let result;
+        list.onsuccess = () => {
+          result = decide(previous.result, list.result);
+          if (!write || !result.ok || result.skip) return;
+          if (result.updated) rooms.put(result.updated);
+          readings.put(result.saved);
+        };
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(tx.error || Error('Bill transaction failed'));
+      });
+    }
+
+    async function fallback() {
+      if (mode === 'localStorage') {
+        await new Promise(resolve => setTimeout(resolve, 20));
+        const raw = localStorage.getItem(FALLBACK_KEY);
+        if (!raw) return { ok: false, reason: 'room' };
+        const data = JSON.parse(raw);
+        memRooms = data.rooms;
+        memReadings = data.readings;
+      }
+      const result = decide(memRooms.find(r => r.id === room.id), memReadings);
+      if (write && result.ok && !result.skip) {
+        const rooms = memRooms.map(r => r.id === room.id && result.updated ? result.updated : r);
+        const readings = memReadings.filter(r => r.id !== result.saved.id).concat(result.saved);
+        if (mode === 'localStorage') {
+          localStorage.setItem(FALLBACK_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, rooms, readings }));
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        memRooms = rooms;
+        memReadings = readings;
+      }
+      return result;
+    }
+    return mode === 'localStorage' ? navigator.locks.request(FALLBACK_KEY, fallback) : fallback();
+  }
+
   async function putReading(reading) {
     const clean = { ...reading };
     if (!clean.id) clean.id = uid('rec');
@@ -302,6 +373,7 @@ const MeterDB = (() => {
     deleteRoom,
     listReadings,
     putReading,
+    checkBill,
     deleteReading,
     exportBackup,
     validateBackup,
