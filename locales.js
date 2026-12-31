@@ -145,7 +145,8 @@ const baseMessages = {
     "helpDataTitle": "100% local privacy & backup",
     "helpDataBody": "Photos and readings never leave your device and are stored locally in **IndexedDB**. Open **Rooms & Backup → Backup** to export a **JSON backup** before clearing browser data or switching phones.",
     "helpVerifyTitle": "Check before settling",
-    "helpVerifyBody": "Always **confirm the digits, unit price, and decimal place** on the generated card before paying or sending."
+    "helpVerifyBody": "Always **confirm the digits, unit price, and decimal place** on the generated card before paying or sending.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -290,7 +291,8 @@ const baseMessages = {
     "helpDataTitle": "100% 本機零上傳與 JSON 備份",
     "helpDataBody": "所有照片與度數皆保存在裝置 **IndexedDB**，絕不上傳雲端。換手機或清除瀏覽器資料前，請到 **房號與備份 → 備份還原** 下載 **JSON 備份包**。",
     "helpVerifyTitle": "結算前提醒",
-    "helpVerifyBody": "出帳前請務必 **核對紅字小數點、單價與總金額**，本工具僅供本機紀錄與對帳圖卡合成。"
+    "helpVerifyBody": "出帳前請務必 **核對紅字小數點、單價與總金額**，本工具僅供本機紀錄與對帳圖卡合成。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "newReading": "上期读数已变更。请核对重算金额后重试。",
@@ -435,7 +437,8 @@ const baseMessages = {
     "helpDataTitle": "100% 本地与备份",
     "helpDataBody": "数据保存在 **IndexedDB** 零上传，建议定期到 **房号与备份** 导出 **JSON 备份**。",
     "helpVerifyTitle": "结算前提醒",
-    "helpVerifyBody": "付款前请核对 **红字小数点、单价与金额**。"
+    "helpVerifyBody": "付款前请核对 **红字小数点、单价与金额**。",
+    "shareApp": "分享这个 App"
   }
 };
 
@@ -464,7 +467,8 @@ const extraLocales = {
     "electric": "電気", "water": "水道", "gas": "ガス", "addRoom": "+ 追加", "captureBtn": "撮影", "fillLight": "ライト",
     "saveRecord": "保存", "shareCard": "共有", "downloadCard": "PNG保存", "copyText": "テキストコピー",
     "prevLabel": "前回", "currLabel": "今回", "usageLabel": "使用量", "totalLabel": "金額",
-    "modeCamera": "カメラ", "modeDemo": "デモ", "photoBtn": "写真／カメラ", "redMask": "0.1赤枠", "stripOverlay": "前回帯"
+    "modeCamera": "カメラ", "modeDemo": "デモ", "photoBtn": "写真／カメラ", "redMask": "0.1赤枠", "stripOverlay": "前回帯",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "newReading": "이전 검침값이 바뀌었습니다. 다시 계산한 금액을 확인하고 재시도하세요.",
@@ -488,7 +492,8 @@ const extraLocales = {
     "manage": "호실·백업", "tabRooms": "호실", "tabRecords": "기록", "tabBackup": "백업",
     "electric": "전기", "water": "수도", "gas": "가스", "addRoom": "+ 추가", "captureBtn": "촬영", "fillLight": "조명",
     "saveRecord": "저장", "shareCard": "공유", "downloadCard": "PNG 저장", "copyText": "텍스트 복사",
-    "prevLabel": "이전", "currLabel": "현재", "usageLabel": "사용량", "totalLabel": "합계"
+    "prevLabel": "이전", "currLabel": "현재", "usageLabel": "사용량", "totalLabel": "합계",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "newReading": "Cambió la lectura anterior. Revisa el nuevo importe y vuelve a intentarlo.",
@@ -510,7 +515,8 @@ const extraLocales = {
     "clear": "Borrar", "checkUpdate": "Buscar e instalar actualizaciones", "checking": "Buscando…",
     "latest": "Última versión.", "updated": "Se aplicará al reabrir.", "updateFailed": "Error al actualizar.",
     "manage": "Unidades y copia", "captureBtn": "Capturar", "saveRecord": "Guardar", "shareCard": "Compartir", "downloadCard": "Descargar PNG",
-    "prevLabel": "Anterior", "currLabel": "Actual", "usageLabel": "Consumo", "totalLabel": "Total"
+    "prevLabel": "Anterior", "currLabel": "Actual", "usageLabel": "Consumo", "totalLabel": "Total",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "newReading": "A leitura anterior mudou. Confira o novo valor e tente novamente.",
@@ -531,7 +537,8 @@ const extraLocales = {
     "clear": "Limpar", "checkUpdate": "Verificar e instalar atualizações", "checking": "Verificando…",
     "latest": "Já atualizado.", "updated": "Será aplicado ao reabrir.", "updateFailed": "Falha ao atualizar.",
     "manage": "Unidades e backup", "captureBtn": "Capturar", "saveRecord": "Salvar", "shareCard": "Compartilhar", "downloadCard": "Baixar PNG",
-    "prevLabel": "Anterior", "currLabel": "Atual", "usageLabel": "Uso", "totalLabel": "Total"
+    "prevLabel": "Anterior", "currLabel": "Atual", "usageLabel": "Uso", "totalLabel": "Total",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "newReading": "Le relevé précédent a changé. Vérifiez le nouveau montant et réessayez.",
@@ -552,7 +559,8 @@ const extraLocales = {
     "clear": "Effacer", "checkUpdate": "Rechercher et installer les mises à jour", "checking": "Vérification…",
     "latest": "À jour.", "updated": "Appliqué à la prochaine ouverture.", "updateFailed": "Échec.",
     "manage": "Logements & sauvegarde", "captureBtn": "Capturer", "saveRecord": "Enregistrer", "shareCard": "Partager", "downloadCard": "Télécharger PNG",
-    "prevLabel": "Précédent", "currLabel": "Actuel", "usageLabel": "Conso.", "totalLabel": "Total"
+    "prevLabel": "Précédent", "currLabel": "Actuel", "usageLabel": "Conso.", "totalLabel": "Total",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "newReading": "Der vorige Zählerstand hat sich geändert. Neuen Betrag prüfen und erneut versuchen.",
@@ -573,7 +581,8 @@ const extraLocales = {
     "clear": "Löschen", "checkUpdate": "Updates suchen und installieren", "checking": "Prüft…",
     "latest": "Aktuell.", "updated": "Gilt ab dem nächsten Öffnen.", "updateFailed": "Fehlgeschlagen.",
     "manage": "Einheiten & Backup", "captureBtn": "Aufnehmen", "saveRecord": "Speichern", "shareCard": "Teilen", "downloadCard": "PNG laden",
-    "prevLabel": "Vorherig", "currLabel": "Aktuell", "usageLabel": "Verbrauch", "totalLabel": "Gesamt"
+    "prevLabel": "Vorherig", "currLabel": "Aktuell", "usageLabel": "Verbrauch", "totalLabel": "Gesamt",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "newReading": "La lettura precedente è cambiata. Verifica il nuovo importo e riprova.",
@@ -594,7 +603,8 @@ const extraLocales = {
     "clear": "Azzera", "checkUpdate": "Cerca e installa aggiornamenti", "checking": "Verifica…",
     "latest": "Aggiornata.", "updated": "Attiva al prossimo avvio.", "updateFailed": "Errore.",
     "manage": "Unità e backup", "captureBtn": "Scatta", "saveRecord": "Salva", "shareCard": "Condividi", "downloadCard": "Scarica PNG",
-    "prevLabel": "Precedente", "currLabel": "Attuale", "usageLabel": "Consumo", "totalLabel": "Totale"
+    "prevLabel": "Precedente", "currLabel": "Attuale", "usageLabel": "Consumo", "totalLabel": "Totale",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "newReading": "Предыдущие показания изменились. Проверьте новую сумму и повторите попытку.",
@@ -615,7 +625,8 @@ const extraLocales = {
     "clear": "Сброс", "checkUpdate": "Проверить и установить обновления", "checking": "Проверка…",
     "latest": "Последняя версия.", "updated": "Применится при следующем открытии.", "updateFailed": "Ошибка.",
     "manage": "Комнаты и копия", "captureBtn": "Снять", "saveRecord": "Сохранить", "shareCard": "Поделиться", "downloadCard": "Скачать PNG",
-    "prevLabel": "Прошл.", "currLabel": "Текущ.", "usageLabel": "Расход", "totalLabel": "Итого"
+    "prevLabel": "Прошл.", "currLabel": "Текущ.", "usageLabel": "Расход", "totalLabel": "Итого",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "newReading": "Önceki sayaç değeri değişti. Yeni tutarı kontrol edip yeniden deneyin.",
@@ -636,7 +647,8 @@ const extraLocales = {
     "clear": "Sıfırla", "checkUpdate": "Güncellemeleri denetle ve yükle", "checking": "Kontrol…",
     "latest": "Güncel.", "updated": "Sonraki açılışta etkinleşir.", "updateFailed": "Hata.",
     "manage": "Odalar ve yedek", "captureBtn": "Çek", "saveRecord": "Kaydet", "shareCard": "Paylaş", "downloadCard": "PNG indir",
-    "prevLabel": "Önceki", "currLabel": "Güncel", "usageLabel": "Tüketim", "totalLabel": "Toplam"
+    "prevLabel": "Önceki", "currLabel": "Güncel", "usageLabel": "Tüketim", "totalLabel": "Toplam",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "newReading": "تغيّرت القراءة السابقة. راجع المبلغ الجديد ثم أعد المحاولة.",
@@ -657,7 +669,8 @@ const extraLocales = {
     "clear": "مسح", "checkUpdate": "التحقق من التحديثات وتثبيتها", "checking": "جارٍ التحقق…",
     "latest": "أحدث إصدار.", "updated": "يُطبق عند الفتح التالي.", "updateFailed": "تعذّر التحديث.",
     "manage": "الغرف والنسخ", "captureBtn": "التقاط", "saveRecord": "حفظ", "shareCard": "مشاركة", "downloadCard": "تنزيل PNG",
-    "prevLabel": "السابق", "currLabel": "الحالي", "usageLabel": "الاستهلاك", "totalLabel": "الإجمالي"
+    "prevLabel": "السابق", "currLabel": "الحالي", "usageLabel": "الاستهلاك", "totalLabel": "الإجمالي",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "newReading": "पिछली रीडिंग बदल गई है। नई राशि जाँचकर फिर कोशिश करें।",
@@ -678,7 +691,8 @@ const extraLocales = {
     "clear": "रीसेट", "checkUpdate": "अपडेट देखें और इंस्टॉल करें", "checking": "जाँच…",
     "latest": "नवीनतम संस्करण।", "updated": "अगली बार लागू होगा।", "updateFailed": "विफल।",
     "manage": "कमरे व बैकअप", "captureBtn": "कैप्चर", "saveRecord": "सहेजें", "shareCard": "शेयर", "downloadCard": "PNG डाउनलोड",
-    "prevLabel": "पिछला", "currLabel": "वर्तमान", "usageLabel": "खपत", "totalLabel": "कुल"
+    "prevLabel": "पिछला", "currLabel": "वर्तमान", "usageLabel": "खपत", "totalLabel": "कुल",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "newReading": "আগের রিডিং বদলেছে। নতুন পরিমাণ দেখে আবার চেষ্টা করুন।",
@@ -699,7 +713,8 @@ const extraLocales = {
     "clear": "মুছুন", "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন", "checking": "যাচাই…",
     "latest": "সর্বশেষ সংস্করণ।", "updated": "পরের বার চালু হবে।", "updateFailed": "ব্যর্থ।",
     "manage": "রুম ও ব্যাকআপ", "captureBtn": "তুলুন", "saveRecord": "সংরক্ষণ", "shareCard": "শেয়ার", "downloadCard": "PNG ডাউনলোড",
-    "prevLabel": "আগের", "currLabel": "এখনকার", "usageLabel": "ব্যবহার", "totalLabel": "মোট"
+    "prevLabel": "আগের", "currLabel": "এখনকার", "usageLabel": "ব্যবহার", "totalLabel": "মোট",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "newReading": "Angka meter sebelumnya berubah. Periksa jumlah baru dan coba lagi.",
@@ -720,7 +735,8 @@ const extraLocales = {
     "clear": "Hapus", "checkUpdate": "Periksa dan instal pembaruan", "checking": "Memeriksa…",
     "latest": "Terbaru.", "updated": "Berlaku saat dibuka lagi.", "updateFailed": "Gagal.",
     "manage": "Kamar & cadangan", "captureBtn": "Potret", "saveRecord": "Simpan", "shareCard": "Bagikan", "downloadCard": "Unduh PNG",
-    "prevLabel": "Sebelumnya", "currLabel": "Saat ini", "usageLabel": "Pakai", "totalLabel": "Total"
+    "prevLabel": "Sebelumnya", "currLabel": "Saat ini", "usageLabel": "Pakai", "totalLabel": "Total",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "newReading": "Chỉ số trước đã thay đổi. Kiểm tra số tiền mới rồi thử lại.",
@@ -741,7 +757,8 @@ const extraLocales = {
     "clear": "Xóa", "checkUpdate": "Kiểm tra và cài đặt bản cập nhật", "checking": "Đang kiểm tra…",
     "latest": "Mới nhất.", "updated": "Áp dụng lần mở tới.", "updateFailed": "Thất bại.",
     "manage": "Phòng & sao lưu", "captureBtn": "Chụp", "saveRecord": "Lưu", "shareCard": "Chia sẻ", "downloadCard": "Tải PNG",
-    "prevLabel": "Kỳ trước", "currLabel": "Kỳ này", "usageLabel": "Dùng", "totalLabel": "Tổng"
+    "prevLabel": "Kỳ trước", "currLabel": "Kỳ này", "usageLabel": "Dùng", "totalLabel": "Tổng",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "newReading": "ค่ามิเตอร์ครั้งก่อนเปลี่ยนไป โปรดตรวจสอบยอดใหม่แล้วลองอีกครั้ง",
@@ -762,7 +779,8 @@ const extraLocales = {
     "clear": "ล้าง", "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต", "checking": "กำลังตรวจ…",
     "latest": "ล่าสุดแล้ว", "updated": "ใช้ได้เมื่อเปิดครั้งถัดไป", "updateFailed": "ไม่สำเร็จ",
     "manage": "ห้องและสำรอง", "captureBtn": "ถ่าย", "saveRecord": "บันทึก", "shareCard": "แชร์", "downloadCard": "โหลด PNG",
-    "prevLabel": "ก่อนหน้า", "currLabel": "ครั้งนี้", "usageLabel": "ใช้ไป", "totalLabel": "รวม"
+    "prevLabel": "ก่อนหน้า", "currLabel": "ครั้งนี้", "usageLabel": "ใช้ไป", "totalLabel": "รวม",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
